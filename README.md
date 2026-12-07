@@ -52,7 +52,8 @@ Database will be filled, you can you use the user for testing with login: user1@
  ## Example request:
   ```json
 {
-  "name": "My item"
+  "name": "My item",
+  "description": "My item description"
 }
 ```
 ## Get all items for user http://localhost:3000/items using GET method and use token for Bearer Authorization or add Authorize in swagger and put your token
@@ -61,7 +62,8 @@ Database will be filled, you can you use the user for testing with login: user1@
 [
   {
     "id": "3ee09787-29ea-4adf-8570-28f1999fb17f",
-    "name": "My item"
+    "name": "My item",
+    "description": "My item description"
   }
 ]
 ```

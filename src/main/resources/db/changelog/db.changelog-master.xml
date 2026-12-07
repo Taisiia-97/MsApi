@@ -43,4 +43,10 @@
         </sql>
     </changeSet>
 
+    <changeSet id="5" author="t.yelisieieva">
+        <sql>
+            ALTER TABLE items ADD COLUMN description BLOB NULL;
+        </sql>
+    </changeSet>
+
 </databaseChangeLog>
