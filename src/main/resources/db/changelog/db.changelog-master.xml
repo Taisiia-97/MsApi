@@ -49,10 +49,4 @@
         </sql>
     </changeSet>
 
-    <changeSet id="6" author="t.yelisieieva">
-        <sql>
-            ALTER TABLE items MODIFY COLUMN description TEXT NULL;
-        </sql>
-    </changeSet>
-
 </databaseChangeLog>
