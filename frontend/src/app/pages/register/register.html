@@ -1,0 +1,73 @@
+<header class="topbar">
+  <app-logo />
+  <a routerLink="/sign-in">Already have an account? Sign in</a>
+</header>
+
+<main class="page">
+  <form class="card" (submit)="submit($event)" novalidate>
+    <h1>Create your account</h1>
+    <p class="subtitle">Your email is your login. You can sign in right after.</p>
+
+    @if (error(); as message) {
+      <p class="alert error" role="alert">{{ message }}</p>
+    }
+
+    <label class="field">
+      <span class="label">Login (email)</span>
+      <input
+        class="input"
+        [class.invalid]="serverFieldErrors()['login'] || (login() && !loginValid())"
+        type="email"
+        name="login"
+        autocomplete="username"
+        placeholder="you@example.com"
+        [value]="login()"
+        (input)="setLogin($any($event.target).value)"
+      />
+      @if (serverFieldErrors()['login']; as message) {
+        <span class="field-error">{{ message }}</span>
+      } @else if (login() && !loginValid()) {
+        <span class="field-error">Enter a valid email address.</span>
+      }
+    </label>
+
+    <label class="field password-field">
+      <span class="label">Password</span>
+      <input
+        class="input"
+        [class.invalid]="serverFieldErrors()['password'] || invalidCharacters()"
+        type="password"
+        name="password"
+        autocomplete="new-password"
+        aria-describedby="password-rules"
+        [value]="password()"
+        (input)="setPassword($any($event.target).value)"
+      />
+    </label>
+
+    <ul class="rules" id="password-rules" aria-live="polite">
+      @for (rule of rules(); track rule.id) {
+        <li [class.met]="rule.met">
+          <span class="dot" aria-hidden="true"></span>
+          {{ rule.label }}
+          <span class="sr-only">{{ rule.met ? '(done)' : '(missing)' }}</span>
+        </li>
+      }
+    </ul>
+    @if (invalidCharacters()) {
+      <p class="field-error rules-error">Use only letters, digits and {{ specialCharacters }}.</p>
+    }
+    @if (serverFieldErrors()['password']; as message) {
+      <p class="field-error rules-error">{{ message }}</p>
+    }
+
+    <button class="btn" type="submit" [disabled]="!canSubmit()">
+      {{ submitting() ? 'Creating account…' : 'Create account' }}
+    </button>
+
+    <p class="hint">
+      Password: 8–20 characters with an uppercase letter, a lowercase letter, a digit and one of
+      {{ specialCharacters }}. Each rule turns green as you type.
+    </p>
+  </form>
+</main>

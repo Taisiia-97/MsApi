@@ -1,0 +1,118 @@
+<header class="topbar">
+  <app-logo [onDark]="true" />
+  <div class="session">
+    <span class="status">
+      <span class="status-dot" aria-hidden="true"></span>
+      Session active · {{ auth.minutesLeft() }} min left
+    </span>
+    <span class="user">{{ auth.login() }}</span>
+    <button class="logout" type="button" (click)="auth.logout()">Log out</button>
+  </div>
+</header>
+
+<main class="page">
+  <section class="list" aria-labelledby="items-title">
+    <div class="list-header">
+      <div>
+        <h1 id="items-title">My items</h1>
+        <p class="count">
+          @if (loading()) {
+            Loading…
+          } @else {
+            {{ countLabel() }} · loaded from GET /items
+          }
+        </p>
+      </div>
+
+      <label class="search">
+        <span class="search-label">Search by name</span>
+        <input
+          class="input"
+          type="search"
+          placeholder="Type to filter..."
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+        />
+      </label>
+    </div>
+
+    @if (loadError(); as message) {
+      <div class="alert error" role="alert">
+        {{ message }}
+        <button class="retry" type="button" (click)="loadItems()">Retry</button>
+      </div>
+    } @else if (!loading() && items().length === 0) {
+      <div class="empty">
+        <h2>No items yet</h2>
+        <p>Add your first item with the form on the right.</p>
+      </div>
+    } @else if (!loading() && filteredItems().length === 0) {
+      <div class="empty">
+        <h2>Nothing matches “{{ search() }}”</h2>
+        <p>Try another name or clear the search.</p>
+      </div>
+    } @else {
+      <ul class="grid">
+        @for (item of filteredItems(); track item.id) {
+          <li class="item">
+            <h3>{{ item.name }}</h3>
+            @if (item.description) {
+              <p class="description">{{ item.description }}</p>
+            } @else {
+              <p class="description none">No description</p>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <aside class="create">
+    <form class="card" (submit)="createItem($event)" novalidate>
+      <h2>Add an item</h2>
+      <p class="subtitle">Sends POST /items with your token.</p>
+
+      @if (createError(); as message) {
+        <p class="alert error" role="alert">{{ message }}</p>
+      }
+      @if (createdName(); as created) {
+        <p class="alert success" role="status">“{{ created }}” was added.</p>
+      }
+
+      <label class="field">
+        <span class="label">Name <span class="required" aria-hidden="true">*</span></span>
+        <input
+          class="input"
+          [class.invalid]="nameTouched() && nameMissing()"
+          type="text"
+          name="name"
+          required
+          maxlength="255"
+          placeholder="e.g. Winter jacket"
+          [value]="name()"
+          (input)="setName($any($event.target).value)"
+          (blur)="nameTouched.set(true)"
+        />
+        @if (nameTouched() && nameMissing()) {
+          <span class="field-error">Name is required.</span>
+        }
+      </label>
+
+      <label class="field">
+        <span class="label">Description</span>
+        <textarea
+          class="input"
+          name="description"
+          placeholder="Optional details"
+          [attr.maxlength]="descriptionMaxLength"
+          [value]="description()"
+          (input)="setDescription($any($event.target).value)"
+        ></textarea>
+      </label>
+
+      <button class="btn" type="submit" [disabled]="saving()">
+        {{ saving() ? 'Creating…' : 'Create item' }}
+      </button>
+    </form>
+  </aside>
+</main>

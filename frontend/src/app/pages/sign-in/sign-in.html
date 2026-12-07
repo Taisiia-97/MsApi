@@ -1,0 +1,66 @@
+<div class="layout">
+  <aside class="hero">
+    <app-logo [onDark]="true" />
+
+    <div class="hero-text">
+      <h1>Keep every item in one place.</h1>
+      <p>
+        Sign in to see your items, add new ones and keep their descriptions up to date. Your session
+        is secured with a JWT token that lasts one hour.
+      </p>
+    </div>
+
+    <ul class="stack">
+      <li>Spring Boot 3 · Java 17</li>
+      <li>JWT · BCrypt</li>
+      <li>MySQL · Liquibase</li>
+    </ul>
+  </aside>
+
+  <main class="panel">
+    <form class="form" (submit)="submit($event)" novalidate>
+      <h2>Sign in</h2>
+      <p class="subtitle">Welcome back. Enter your login and password.</p>
+
+      @if (registered()) {
+        <p class="alert success" role="status">Account created. You can sign in now.</p>
+      }
+      @if (error(); as message) {
+        <p class="alert error" role="alert">{{ message }}</p>
+      }
+
+      <label class="field">
+        <span class="label">Login (email)</span>
+        <input
+          class="input"
+          [class.invalid]="error()"
+          type="email"
+          name="login"
+          autocomplete="username"
+          placeholder="you@example.com"
+          [value]="login()"
+          (input)="login.set($any($event.target).value)"
+        />
+      </label>
+
+      <label class="field">
+        <span class="label">Password</span>
+        <input
+          class="input"
+          [class.invalid]="error()"
+          type="password"
+          name="password"
+          autocomplete="current-password"
+          [value]="password()"
+          (input)="password.set($any($event.target).value)"
+        />
+      </label>
+
+      <button class="btn" type="submit" [disabled]="submitting()">
+        {{ submitting() ? 'Signing in…' : 'Sign in' }}
+      </button>
+
+      <p class="switch">No account yet? <a routerLink="/register">Create one</a></p>
+    </form>
+  </main>
+</div>
