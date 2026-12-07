@@ -12,6 +12,22 @@ Database will be filled, you can you use the user for testing with login: user1@
 4. Build the project using clean and build commands.
 5. Run the application.
 
+## Front-end (Angular)
+
+The `frontend/` folder has an Angular app with three screens: **Sign in**, **Create account** and **My items**.
+
+1. Start the backend first (it must run on port 3000).
+2. Install and start the front-end (needs Node.js 22):
+   ```bash
+   cd frontend
+   npm install
+   npm start
+   ```
+3. Open http://localhost:4200 and sign in with `user1@gmail.com` / `Kotekkkkkkkkkk12!`.
+
+The dev server forwards every `/api/...` call to `http://localhost:3000` (see `frontend/proxy.conf.json`), so the backend needs no CORS settings.
+Run the front-end tests with `npm test` inside `frontend/`.
+
 ## Dependencies
 
 - Java 17

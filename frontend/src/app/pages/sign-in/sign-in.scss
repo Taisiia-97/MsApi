@@ -1,0 +1,87 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  min-height: 100vh;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 48px;
+  padding: 60px;
+  background: var(--dark);
+  color: #fff;
+}
+
+.hero-text {
+  max-width: 480px;
+
+  h1 {
+    font-size: clamp(36px, 4vw, 48px);
+    line-height: 1.12;
+    margin-bottom: 24px;
+  }
+
+  p {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.6;
+    color: var(--muted-on-dark);
+  }
+}
+
+.stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 34px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  color: var(--muted-on-dark);
+}
+
+.panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+}
+
+.form {
+  width: 100%;
+  max-width: 436px;
+
+  h2 {
+    font-size: 36px;
+    margin-bottom: 4px;
+  }
+}
+
+.subtitle {
+  margin: 0 0 24px;
+  font-size: 17px;
+  color: var(--muted);
+}
+
+.switch {
+  margin: 24px 0 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .hero {
+    padding: 32px 24px;
+    gap: 28px;
+  }
+
+  .hero-text h1 {
+    font-size: 32px;
+  }
+}
