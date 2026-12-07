@@ -21,4 +21,6 @@ public class Item {
     @ManyToOne
     User user;
     String name;
+    @Column(columnDefinition = "BLOB")
+    String description;
 }

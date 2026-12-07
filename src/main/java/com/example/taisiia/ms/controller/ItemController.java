@@ -33,7 +33,8 @@ public class ItemController {
                                     [
                                       {
                                         "id": "3ee09787-29ea-4adf-8570-28f1999fb17f",
-                                        "nane": "My item"
+                                        "name": "My item",
+                                        "description": "My item description"
                                       }
                                     ]
                                     """)

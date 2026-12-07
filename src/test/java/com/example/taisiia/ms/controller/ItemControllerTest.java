@@ -52,7 +52,7 @@ class ItemControllerTest {
         when(userDetailsService.loadUserByUsername(login)).thenReturn(
                 new User(login, password, Set.of(new SimpleGrantedAuthority("USER"))));
         var itemUuid = UUID.randomUUID();
-        var expectedItems = List.of(new ItemDto(itemUuid, "My item"));
+        var expectedItems = List.of(new ItemDto(itemUuid, "My item", "My item description"));
         when(itemService.getItemsByUser()).thenReturn(expectedItems);
 
         mockMvc.perform(get("/items")
@@ -63,6 +63,7 @@ class ItemControllerTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$[0].id").value(itemUuid.toString()))
                 .andExpect(jsonPath("$[0].name").value("My item"))
+                .andExpect(jsonPath("$[0].description").value("My item description"))
                 .andReturn();
     }
 
@@ -83,7 +84,7 @@ class ItemControllerTest {
         var login = "user29@gmail.com";
         var password = "Kotttkkkkkktttt2!";
         var token = generateToken(login);
-        var registerItemRequest = new RegisterItemRequest("My item");
+        var registerItemRequest = new RegisterItemRequest("My item", "My item description");
         when(userDetailsService.loadUserByUsername(login)).thenReturn(
                 new User(login, password, Set.of(new SimpleGrantedAuthority("USER"))));
 
@@ -99,7 +100,7 @@ class ItemControllerTest {
     @Test
     void shouldNotCreateItemsIfTokenIsInvalid() throws Exception {
         var token = "Empty ";
-        var registerItemRequest = new RegisterItemRequest("My item");
+        var registerItemRequest = new RegisterItemRequest("My item", "My item description");
         mockMvc.perform(post("/items")
                         .header("Authorization", token)
                         .contentType(MediaType.APPLICATION_JSON)

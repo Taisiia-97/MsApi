@@ -30,7 +30,7 @@ class ItemServiceTest {
     @Test
     void shouldCreateItem() {
         // given
-        var registerItemRequest = new RegisterItemRequest("My item");
+        var registerItemRequest = new RegisterItemRequest("My item", "My item description");
         var login = "user29!@gmail.com";
         var securityContext = mock(SecurityContext.class);
         SecurityContextHolder.setContext(securityContext);
@@ -50,6 +50,7 @@ class ItemServiceTest {
 
         var savedItem = itemCaptor.getValue();
         assertEquals(registerItemRequest.name(), savedItem.getName());
+        assertEquals(registerItemRequest.description(), savedItem.getDescription());
         assertEquals(user.get(), savedItem.getUser());
     }
 
@@ -66,11 +67,11 @@ class ItemServiceTest {
         var user = new User(userUuid, login, "Password12!");
         var uuid1 = UUID.randomUUID();
         var uuid2 = UUID.randomUUID();
-        var items = List.of(new Item(uuid1, user, "My item 1"),
-                new Item(uuid2, user, "My item 2"));
+        var items = List.of(new Item(uuid1, user, "My item 1", "Description 1"),
+                new Item(uuid2, user, "My item 2", null));
         when(itemRepository.findByUserLogin(login)).thenReturn(items);
-        var expectedItems = List.of(new ItemDto(uuid1, "My item 1"),
-                new ItemDto(uuid2, "My item 2"));
+        var expectedItems = List.of(new ItemDto(uuid1, "My item 1", "Description 1"),
+                new ItemDto(uuid2, "My item 2", null));
 
         // when
         var itemsResult = itemService.getItemsByUser();

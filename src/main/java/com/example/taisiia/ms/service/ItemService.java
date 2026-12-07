@@ -23,6 +23,7 @@ public class ItemService {
         var item = Item.builder()
                 .user(user.get())
                 .name(registerItemRequest.name())
+                .description(registerItemRequest.description())
                 .build();
         itemRepository.save(item);
     }
@@ -31,7 +32,7 @@ public class ItemService {
         var login = SecurityContextHolder.getContext().getAuthentication().getName();
         return itemRepository.findByUserLogin(login)
                 .stream()
-                .map(item -> new ItemDto(item.getId(), item.getName()))
+                .map(item -> new ItemDto(item.getId(), item.getName(), item.getDescription()))
                 .toList();
     }
 }
