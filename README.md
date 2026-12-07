@@ -28,6 +28,19 @@ The `frontend/` folder has an Angular app with three screens: **Sign in**, **Cre
 The dev server forwards every `/api/...` call to `http://localhost:3000` (see `frontend/proxy.conf.json`), so the backend needs no CORS settings.
 Run the front-end tests with `npm test` inside `frontend/`.
 
+### Design
+
+The front-end follows this design. The full design is also available as a PDF: [docs/design/ms-api-frontend-design.pdf](docs/design/ms-api-frontend-design.pdf).
+
+#### Sign in
+![Sign in screen](docs/design/1-sign-in.png)
+
+#### Create account
+![Create account screen with the live password checklist](docs/design/2-create-account.png)
+
+#### My items
+![My items screen with the item list and the Add an item form](docs/design/3-my-items.png)
+
 ## Dependencies
 
 - Java 17
