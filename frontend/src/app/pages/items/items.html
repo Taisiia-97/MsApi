@@ -36,6 +36,24 @@
       </label>
     </div>
 
+    <div class="sorts" role="group" aria-label="Sort items">
+      @for (option of sortOptions; track option.value) {
+        <button
+          class="chip"
+          type="button"
+          [class.active]="sort() === option.value"
+          [attr.aria-pressed]="sort() === option.value"
+          (click)="setSort(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+
+    @if (listMessage(); as message) {
+      <div class="alert error" role="alert">{{ message }}</div>
+    }
+
     @if (loadError(); as message) {
       <div class="alert error" role="alert">
         {{ message }}
@@ -54,13 +72,40 @@
     } @else {
       <ul class="grid">
         @for (item of filteredItems(); track item.id) {
-          <li class="item">
+          <li class="item" [class.editing]="editingId() === item.id">
+            <div class="item-top">
+              <span class="badge" [class.must]="item.priority === 'MUST_HAVE'">
+                {{ item.priority === 'MUST_HAVE' ? 'Must have' : 'Nice to have' }}
+              </span>
+              @if (item.price !== null) {
+                <span class="price">{{ formatPrice(item.price) }}</span>
+              }
+            </div>
             <h3>{{ item.name }}</h3>
             @if (item.description) {
               <p class="description">{{ item.description }}</p>
             } @else {
-              <p class="description none">No description</p>
+              <p class="description none">No note</p>
             }
+            <div class="item-actions">
+              @if (item.url) {
+                <a class="shop" [href]="item.url" target="_blank" rel="noopener noreferrer">
+                  Open in shop <span class="domain">· {{ shopDomain(item.url) }}</span>
+                </a>
+              }
+              <span class="spacer"></span>
+              <button class="icon-btn" type="button" (click)="startEdit(item)" [attr.aria-label]="'Edit ' + item.name">
+                Edit
+              </button>
+              <button
+                class="icon-btn danger"
+                type="button"
+                (click)="deleteItem(item)"
+                [attr.aria-label]="'Delete ' + item.name"
+              >
+                Delete
+              </button>
+            </div>
           </li>
         }
       </ul>
@@ -68,15 +113,17 @@
   </section>
 
   <aside class="create">
-    <form class="card" (submit)="createItem($event)" novalidate>
-      <h2>Add an item</h2>
-      <p class="subtitle">Sends POST /items with your token.</p>
+    <form class="card" (submit)="submit($event)" novalidate>
+      <h2>{{ editingId() ? 'Edit item' : 'Add an item' }}</h2>
+      <p class="subtitle">
+        {{ editingId() ? 'Sends PUT /items/:id with your token.' : 'Sends POST /items with your token.' }}
+      </p>
 
-      @if (createError(); as message) {
+      @if (formError(); as message) {
         <p class="alert error" role="alert">{{ message }}</p>
       }
-      @if (createdName(); as created) {
-        <p class="alert success" role="status">“{{ created }}” was added.</p>
+      @if (savedMessage(); as saved) {
+        <p class="alert success" role="status">{{ saved }}</p>
       }
 
       <label class="field">
@@ -88,9 +135,9 @@
           name="name"
           required
           maxlength="255"
-          placeholder="e.g. Winter jacket"
+          placeholder="e.g. Wireless headphones"
           [value]="name()"
-          (input)="setName($any($event.target).value)"
+          (input)="setField('name', $any($event.target).value)"
           (blur)="nameTouched.set(true)"
         />
         @if (nameTouched() && nameMissing()) {
@@ -99,20 +146,76 @@
       </label>
 
       <label class="field">
-        <span class="label">Description</span>
+        <span class="label">Link to the shop</span>
+        <input
+          class="input"
+          [class.invalid]="submitted() && urlInvalid()"
+          type="url"
+          name="url"
+          maxlength="2048"
+          placeholder="https://"
+          [value]="url()"
+          (input)="setField('url', $any($event.target).value)"
+        />
+        @if (submitted() && urlInvalid()) {
+          <span class="field-error">The link must start with http:// or https://.</span>
+        }
+      </label>
+
+      <div class="row">
+        <label class="field">
+          <span class="label">Price (zł)</span>
+          <input
+            class="input"
+            [class.invalid]="submitted() && priceInvalid()"
+            type="text"
+            inputmode="decimal"
+            name="price"
+            placeholder="0.00"
+            [value]="price()"
+            (input)="setField('price', $any($event.target).value)"
+          />
+          @if (submitted() && priceInvalid()) {
+            <span class="field-error">Use a number like 159 or 89.99.</span>
+          }
+        </label>
+
+        <label class="field">
+          <span class="label">Priority</span>
+          <select
+            class="input"
+            name="priority"
+            [value]="priority()"
+            (change)="setPriority($any($event.target).value)"
+          >
+            <option value="NICE_TO_HAVE">Nice to have</option>
+            <option value="MUST_HAVE">Must have</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="field">
+        <span class="label">Note for friends</span>
         <textarea
           class="input"
           name="description"
-          placeholder="Optional details"
+          placeholder="Size, colour, model"
           [attr.maxlength]="descriptionMaxLength"
           [value]="description()"
-          (input)="setDescription($any($event.target).value)"
+          (input)="setField('description', $any($event.target).value)"
         ></textarea>
       </label>
 
       <button class="btn" type="submit" [disabled]="saving()">
-        {{ saving() ? 'Creating…' : 'Create item' }}
+        @if (editingId()) {
+          {{ saving() ? 'Saving…' : 'Save changes' }}
+        } @else {
+          {{ saving() ? 'Creating…' : 'Create item' }}
+        }
       </button>
+      @if (editingId()) {
+        <button class="btn secondary" type="button" (click)="cancelEdit()">Cancel</button>
+      }
     </form>
   </aside>
 </main>

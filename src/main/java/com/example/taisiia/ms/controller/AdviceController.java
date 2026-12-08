@@ -2,7 +2,10 @@ package com.example.taisiia.ms.controller;
 
 import com.example.taisiia.ms.domain.dto.ErrorDto;
 import com.example.taisiia.ms.domain.dto.FieldErrorDto;
+import com.example.taisiia.ms.exception.InvalidSortException;
+import com.example.taisiia.ms.exception.ItemNotFoundException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
@@ -33,6 +36,24 @@ public class AdviceController {
                 .collect(Collectors.toList());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(fieldErrorDts);
+    }
+
+    @ExceptionHandler(ItemNotFoundException.class)
+    public ResponseEntity<ErrorDto> handleItemNotFoundException(ItemNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ErrorDto(ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidSortException.class)
+    public ResponseEntity<ErrorDto> handleInvalidSortException(InvalidSortException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ErrorDto(ex.getMessage()));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorDto> handleHttpMessageNotReadableException(HttpMessageNotReadableException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ErrorDto("The request body is not valid JSON or has a value of the wrong type."));
     }
 
     @ExceptionHandler(SQLIntegrityConstraintViolationException.class)
