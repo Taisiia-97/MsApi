@@ -53,6 +53,14 @@ Frontend: standalone components with lazy routes in `frontend/src/app/app.routes
 - **Never edit an existing changeSet** — append a new one with the next id.
 - UUID ids are stored as `BINARY(16)`.
 
+## Deployment
+
+- Online on free plans: Render static site `msapi-frontend` (Angular, the link to share), Render web service `msapi-backend` (built from the root `Dockerfile`), Aiven MySQL. Both Render services are defined in `render.yaml` and redeploy on every merge to `master`.
+- The static site rewrites `/api/*` to the backend (same as `proxy.conf.json` locally) and `/*` to `index.html`.
+- `application.yml` reads `PORT`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `SHOW_SQL`; its defaults are the local values. Production secrets live only in Render (`sync: false`), never in the repo.
+- Liquibase SQL is MySQL-specific (`UNHEX`), so the online database must stay MySQL.
+- The image build skips tests (`ApiMsApplicationTests` needs a real MySQL); run `mvn test` locally before merging.
+
 ## Tests
 
 - Backend: JUnit 5, Mockito, spring-security-test. `src/test/resources/application-test.yml` uses H2 in memory with Liquibase disabled.

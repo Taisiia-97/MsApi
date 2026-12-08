@@ -1,0 +1,7 @@
+frontend/
+target/
+bin/
+.git
+.idea
+.claude
+*.iml

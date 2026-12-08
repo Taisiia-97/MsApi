@@ -4,6 +4,16 @@ This API provides functionality for user authentication, registration, and manag
 Swagger documentation is available localhost:3000/swagger-ui/index.html.
 Database will be filled, you can you use the user for testing with login: user1@gmail.com and password: Kotekkkkkkkkkk12!
 
+## Live demo
+
+The app runs online on free Render and Aiven services:
+
+- Link: _added after the first deploy_
+- Test login: `user1@gmail.com` / `Kotekkkkkkkkkk12!`, or create your own account.
+- The backend sleeps after 15 minutes without visits, so the first sign-in can take about a minute. Everything is fast after that.
+
+Every merge to `master` redeploys the app automatically. Setup details are in `render.yaml` and the Deployment section of `CLAUDE.md`.
+
 ## Installation
 
 1. Clone the repository: `git clone https://github.com/Taisiia-97/MsApi.git`
