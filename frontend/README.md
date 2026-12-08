@@ -1,6 +1,6 @@
-# MS API front-end
+# GiftNest front-end
 
-Angular app for the MS API backend: sign in, create an account, list items and add new ones.
+Angular app for GiftNest (the MsApi backend): sign in, create an account, manage wishlists and wishes, share a list, and the public friend page where friends reserve gifts.
 
 ## Run
 
@@ -27,8 +27,9 @@ src/app/
   pages/
     sign-in/     Sign in
     register/    Create account (live password checklist)
-    items/       My items (list, search, add item)
-  shared/logo.ts
+    items/       My wishlists (lists, wishes, share panel, add and edit forms)
+    shared/      Public friend page /w/:token (reserve and cancel)
+  shared/        logo and the wish card used by both pages
   testing/       helpers for unit tests
 ```
 

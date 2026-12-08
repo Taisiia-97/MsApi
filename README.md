@@ -1,4 +1,4 @@
-# MS API Documentation
+# GiftNest (MsApi) Documentation
 
 This API provides functionality for user authentication, registration, and management of items. Below is the overview of how to interact with the API and set up the environment.
 Swagger documentation is available localhost:3000/swagger-ui/index.html.
@@ -8,7 +8,7 @@ Database will be filled, you can you use the user for testing with login: user1@
 
 The app runs online on free Render and Aiven services:
 
-- Link: https://msapi-frontend.onrender.com
+- Link: https://giftnest.onrender.com
 - API docs (Swagger): https://msapi-backend.onrender.com/swagger-ui/index.html
 - Test login: `user1@gmail.com` / `Kotekkkkkkkkkk12!`, or create your own account.
 - The backend sleeps after 15 minutes without visits, so the first sign-in can take about a minute. Everything is fast after that.
@@ -25,7 +25,7 @@ Every merge to `master` redeploys the app automatically. Setup details are in `r
 
 ## Front-end (Angular)
 
-The `frontend/` folder has an Angular app with three screens: **Sign in**, **Create account** and **My items**.
+The `frontend/` folder has the GiftNest Angular app: **Sign in**, **Create account**, **My wishlists** (wish cards, the Share with friends panel, the Add a wish form and an edit dialog) and the public friend page `/w/<token>`, where friends reserve gifts.
 
 1. Start the backend first (it must run on port 3000).
 2. Install and start the front-end (needs Node.js 22):
@@ -41,7 +41,7 @@ Run the front-end tests with `npm test` inside `frontend/`.
 
 ### Design
 
-The front-end follows this design. The full design is also available as a PDF: [docs/design/ms-api-frontend-design.pdf](docs/design/ms-api-frontend-design.pdf).
+The first screens followed this early design (then called MS API); the current owner page follows the MS Wishlist design in the project plan. The full design is also available as a PDF: [docs/design/ms-api-frontend-design.pdf](docs/design/ms-api-frontend-design.pdf).
 
 #### Sign in
 ![Sign in screen](docs/design/1-sign-in.png)

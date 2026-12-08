@@ -1,5 +1,11 @@
 <header class="topbar">
   <app-logo [onDark]="true" />
+  <nav class="views" aria-label="Views">
+    <span class="view active" aria-current="page">My lists</span>
+    @if (friendViewLink(); as link) {
+      <a class="view" [href]="link" target="_blank" rel="noopener">Friend view</a>
+    }
+  </nav>
   <div class="session">
     <span class="status">
       <span class="status-dot" aria-hidden="true"></span>
@@ -38,7 +44,7 @@
       />
     }
 
-    <div class="list-header">
+    <div class="summary">
       <p class="count">
         @if (loading()) {
           Loading…
@@ -46,35 +52,42 @@
           {{ countLabel() }}
         }
       </p>
-
       <label class="search">
-        <span class="search-label">Search by name</span>
+        <span class="sr-only">Search by name</span>
         <input
           class="input"
           type="search"
-          placeholder="Type to filter..."
+          placeholder="Search by name"
           [value]="search()"
           (input)="search.set($any($event.target).value)"
         />
       </label>
     </div>
 
-    <div class="sorts" role="group" aria-label="Sort wishes">
-      @for (option of sortOptions; track option.value) {
-        <button
-          class="chip"
-          type="button"
-          [class.active]="sort() === option.value"
-          [attr.aria-pressed]="sort() === option.value"
-          (click)="setSort(option.value)"
-        >
-          {{ option.label }}
-        </button>
+    <div class="sort-row">
+      <div class="sorts" role="group" aria-label="Sort wishes">
+        @for (option of sortOptions; track option.value) {
+          <button
+            class="chip"
+            type="button"
+            [class.active]="sort() === option.value"
+            [attr.aria-pressed]="sort() === option.value"
+            (click)="setSort(option.value)"
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
+      @if (totalLabel(); as total) {
+        <span class="total">{{ total }}</span>
       }
     </div>
 
     @if (listMessage(); as message) {
       <div class="alert error" role="alert">{{ message }}</div>
+    }
+    @if (notice(); as message) {
+      <div class="alert success page-notice" role="status">{{ message }}</div>
     }
 
     @if (loadError(); as message) {
@@ -95,184 +108,76 @@
     } @else {
       <ul class="grid">
         @for (item of filteredItems(); track item.id) {
-          <li class="item" [class.editing]="editingId() === item.id">
-            <div class="item-top">
-              <span class="badge" [class.must]="item.priority === 'MUST_HAVE'">
-                {{ item.priority === 'MUST_HAVE' ? 'Must have' : 'Nice to have' }}
-              </span>
-              @if (item.price !== null) {
-                <span class="price">{{ formatPrice(item.price) }}</span>
+          <li class="item">
+            <app-wish-card [wish]="item" emptyNote="No note">
+              @if (item.reserved === true) {
+                <p status class="reservation reserved">
+                  <span class="dot"></span>Reserved by {{ item.reservedBy }}
+                </p>
+              } @else if (item.reserved === false) {
+                <p status class="reservation"><span class="dot"></span>Not reserved yet</p>
               }
-            </div>
-            <h3>{{ item.name }}</h3>
-            @if (item.description) {
-              <p class="description">{{ item.description }}</p>
-            } @else {
-              <p class="description none">No note</p>
-            }
-            @if (item.reserved === true) {
-              <p class="reservation reserved">
-                <span class="dot"></span>Reserved by {{ item.reservedBy }}
-              </p>
-            } @else if (item.reserved === false) {
-              <p class="reservation"><span class="dot"></span>Not reserved yet</p>
-            }
-            <div class="item-actions">
-              @if (item.url) {
-                <a class="shop" [href]="item.url" target="_blank" rel="noopener noreferrer">
-                  Open in shop <span class="domain">· {{ shopDomain(item.url) }}</span>
-                </a>
-              }
-              <span class="spacer"></span>
               <button
-                class="icon-btn"
+                actions
+                class="square-btn"
                 type="button"
                 (click)="startEdit(item)"
                 [attr.aria-label]="'Edit ' + item.name"
+                title="Edit"
               >
-                Edit
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 20h4L19 9l-4-4L4 16v4Z M13.5 6.5l4 4" />
+                </svg>
               </button>
               <button
-                class="icon-btn danger"
+                actions
+                class="square-btn danger"
                 type="button"
                 (click)="deleteItem(item)"
                 [attr.aria-label]="'Delete ' + item.name"
+                title="Delete"
               >
-                Delete
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10.5 11v5.5M13.5 11v5.5" />
+                </svg>
               </button>
-            </div>
+            </app-wish-card>
           </li>
         }
       </ul>
     }
   </section>
 
-  <aside class="create">
-    <form class="card" (submit)="submit($event)" novalidate>
-      <h2>{{ editingId() ? 'Edit wish' : 'Add a wish' }}</h2>
-      <p class="subtitle">
-        @if (editingId()) {
-          Sends PUT /items/:id with your token.
-        } @else {
-          Goes to “{{ current()?.title }}”.
-        }
-      </p>
-
-      @if (formError(); as message) {
-        <p class="alert error" role="alert">{{ message }}</p>
-      }
-      @if (savedMessage(); as saved) {
-        <p class="alert success" role="status">{{ saved }}</p>
-      }
-
-      <label class="field">
-        <span class="label">Name <span class="required" aria-hidden="true">*</span></span>
-        <input
-          class="input"
-          [class.invalid]="nameTouched() && nameMissing()"
-          type="text"
-          name="name"
-          required
-          maxlength="255"
-          placeholder="e.g. Wireless headphones"
-          [value]="name()"
-          (input)="setField('name', $any($event.target).value)"
-          (blur)="nameTouched.set(true)"
-        />
-        @if (nameTouched() && nameMissing()) {
-          <span class="field-error">Name is required.</span>
-        }
-      </label>
-
-      <label class="field">
-        <span class="label">Link to the shop</span>
-        <input
-          class="input"
-          [class.invalid]="submitted() && urlInvalid()"
-          type="url"
-          name="url"
-          maxlength="2048"
-          placeholder="https://"
-          [value]="url()"
-          (input)="setField('url', $any($event.target).value)"
-        />
-        @if (submitted() && urlInvalid()) {
-          <span class="field-error">The link must start with http:// or https://.</span>
-        }
-      </label>
-
-      <div class="row">
-        <label class="field">
-          <span class="label">Price (zł)</span>
-          <input
-            class="input"
-            [class.invalid]="submitted() && priceInvalid()"
-            type="text"
-            inputmode="decimal"
-            name="price"
-            placeholder="0.00"
-            [value]="price()"
-            (input)="setField('price', $any($event.target).value)"
-          />
-          @if (submitted() && priceInvalid()) {
-            <span class="field-error">Use a number like 159 or 89.99.</span>
-          }
-        </label>
-
-        <label class="field">
-          <span class="label">Priority</span>
-          <select
-            class="input"
-            name="priority"
-            [value]="priority()"
-            (change)="setPriority($any($event.target).value)"
-          >
-            <option value="NICE_TO_HAVE">Nice to have</option>
-            <option value="MUST_HAVE">Must have</option>
-          </select>
-        </label>
-      </div>
-
-      @if (editingId()) {
-        <label class="field">
-          <span class="label">List</span>
-          <select
-            class="input"
-            name="wishlistId"
-            [value]="formWishlistId()"
-            (change)="formWishlistId.set($any($event.target).value)"
-          >
-            @for (list of wishlists(); track list.id) {
-              <option [value]="list.id" [selected]="list.id === formWishlistId()">
-                {{ list.title }}
-              </option>
-            }
-          </select>
-        </label>
-      }
-
-      <label class="field">
-        <span class="label">Note for friends</span>
-        <textarea
-          class="input"
-          name="description"
-          placeholder="Size, colour, model"
-          [attr.maxlength]="descriptionMaxLength"
-          [value]="description()"
-          (input)="setField('description', $any($event.target).value)"
-        ></textarea>
-      </label>
-
-      <button class="btn" type="submit" [disabled]="saving()">
-        @if (editingId()) {
-          {{ saving() ? 'Saving…' : 'Save changes' }}
-        } @else {
-          {{ saving() ? 'Adding…' : 'Add wish' }}
-        }
-      </button>
-      @if (editingId()) {
-        <button class="btn secondary" type="button" (click)="cancelEdit()">Cancel</button>
-      }
-    </form>
+  <aside class="side">
+    @if (current(); as list) {
+      <app-share-panel class="share" [wishlist]="list" (saved)="onListSaved($event)" />
+    }
+    <section class="card add" aria-labelledby="add-title">
+      <h2 id="add-title">Add a wish</h2>
+      <p class="subtitle">Goes to “{{ current()?.title }}”.</p>
+      <app-wish-form
+        #addForm
+        [wishlistId]="selectedId()"
+        [saving]="adding()"
+        [error]="addError()"
+        [success]="addedMessage()"
+        (save)="addWish($event)"
+        (changed)="addedMessage.set(null)"
+      />
+    </section>
   </aside>
 </main>
+
+<dialog #editDialog class="edit-dialog" aria-labelledby="edit-title" (close)="closeEdit()">
+  @if (editingItem(); as item) {
+    <h2 id="edit-title">Edit wish</h2>
+    <app-wish-form
+      [item]="item"
+      [lists]="wishlists()"
+      [saving]="editSaving()"
+      [error]="editError()"
+      (save)="saveEdit($event)"
+      (cancel)="closeEdit()"
+    />
+  }
+</dialog>

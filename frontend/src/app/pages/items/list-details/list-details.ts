@@ -33,9 +33,6 @@ export class ListDetails {
   protected readonly occasion = computed(() =>
     occasionLine(this.wishlist().occasion, this.wishlist().eventDate),
   );
-  protected readonly shareLink = computed(
-    () => `${location.origin}/w/${this.wishlist().shareToken}`,
-  );
 
   protected readonly editing = signal(false);
   protected readonly title = signal('');
@@ -45,7 +42,6 @@ export class ListDetails {
   protected readonly titleMissing = computed(() => this.title().trim().length === 0);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly copied = signal(false);
 
   constructor() {
     effect(() => {
@@ -53,7 +49,6 @@ export class ListDetails {
       const open = this.editOnOpen();
       untracked(() => {
         this.error.set(null);
-        this.copied.set(false);
         if (open) {
           this.startEdit();
         } else {
@@ -84,47 +79,9 @@ export class ListDetails {
         title: this.title().trim(),
         occasion: this.occasionInput().trim() || null,
         eventDate: this.eventDate() || null,
-        publicLink: this.wishlist().publicLink,
       },
       'Could not save the list.',
       () => this.editing.set(false),
-    );
-  }
-
-  protected setPublic(publicLink: boolean): void {
-    const wishlist = this.wishlist();
-    this.update(
-      {
-        title: wishlist.title,
-        occasion: wishlist.occasion,
-        eventDate: wishlist.eventDate,
-        publicLink,
-      },
-      'Could not change link access.',
-    );
-  }
-
-  protected setSurprise(surpriseMode: boolean): void {
-    const wishlist = this.wishlist();
-    this.update(
-      {
-        title: wishlist.title,
-        occasion: wishlist.occasion,
-        eventDate: wishlist.eventDate,
-        surpriseMode,
-      },
-      'Could not change Surprise mode.',
-    );
-  }
-
-  protected newLink(): void {
-    if (!confirm('Make a new link? The old link will stop working.')) {
-      return;
-    }
-    this.run(
-      this.wishlistsService.newShareLink(this.wishlistId()),
-      'Could not make a new link.',
-      (wishlist) => this.saved.emit(wishlist),
     );
   }
 
@@ -136,16 +93,6 @@ export class ListDetails {
     }
     this.run(this.wishlistsService.deleteWishlist(wishlist.id), 'Could not delete the list.', () =>
       this.deleted.emit(wishlist),
-    );
-  }
-
-  protected copy(): void {
-    navigator.clipboard?.writeText(this.shareLink()).then(
-      () => {
-        this.copied.set(true);
-        setTimeout(() => this.copied.set(false), 2000);
-      },
-      () => this.error.set('Could not copy. Select the link and copy it yourself.'),
     );
   }
 

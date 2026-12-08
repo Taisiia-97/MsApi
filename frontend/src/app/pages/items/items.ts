@@ -1,25 +1,21 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Observable } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
-import { formatPrice, shopDomain, SORT_OPTIONS, wishCountLabel } from '../../core/format';
+import { formatPrice, SORT_OPTIONS, wishCountLabel } from '../../core/format';
 import { fieldErrors, isServerUnreachable } from '../../core/http-errors';
 import { ItemsService } from '../../core/items.service';
-import { Item, ItemSort, NewItem, Priority, Wishlist } from '../../core/models';
+import { Item, ItemSort, NewItem, Wishlist } from '../../core/models';
 import { WishlistsService } from '../../core/wishlists.service';
 import { Logo } from '../../shared/logo';
+import { WishCard } from '../../shared/wish-card/wish-card';
 import { ListDetails } from './list-details/list-details';
-
-/** Same limit as @Size(max = 65535) on RegisterItemRequest.description. */
-export const DESCRIPTION_MAX_LENGTH = 65535;
-
-const URL_PATTERN = /^https?:\/\/.+/;
-const PRICE_PATTERN = /^\d{1,8}([.,]\d{1,2})?$/;
+import { SharePanel } from './share-panel/share-panel';
+import { WishForm } from './wish-form/wish-form';
 
 @Component({
   selector: 'app-items',
-  imports: [Logo, ListDetails],
+  imports: [Logo, ListDetails, SharePanel, WishCard, WishForm],
   templateUrl: './items.html',
   styleUrl: './items.scss',
 })
@@ -30,10 +26,10 @@ export class Items implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  protected readonly descriptionMaxLength = DESCRIPTION_MAX_LENGTH;
+  private readonly addForm = viewChild<WishForm>('addForm');
+  private readonly editDialog = viewChild<ElementRef<HTMLDialogElement>>('editDialog');
+
   protected readonly sortOptions = SORT_OPTIONS;
-  protected readonly formatPrice = formatPrice;
-  protected readonly shopDomain = shopDomain;
 
   // Wishlists
   protected readonly wishlists = signal<Wishlist[]>([]);
@@ -41,6 +37,10 @@ export class Items implements OnInit {
   protected readonly current = computed(
     () => this.wishlists().find((list) => list.id === this.selectedId()) ?? null,
   );
+  protected readonly friendViewLink = computed(() => {
+    const token = this.current()?.shareToken;
+    return token ? `/w/${token}` : null;
+  });
   protected readonly editNewList = signal(false);
   protected readonly creatingList = signal(false);
 
@@ -51,6 +51,7 @@ export class Items implements OnInit {
   protected readonly search = signal('');
   protected readonly sort = signal<ItemSort>('priority');
   protected readonly listMessage = signal<string | null>(null);
+  protected readonly notice = signal<string | null>(null);
 
   protected readonly filteredItems = computed(() => {
     const query = this.search().trim().toLowerCase();
@@ -63,33 +64,22 @@ export class Items implements OnInit {
     const shown = this.filteredItems().length;
     const count = shown === total ? wishCountLabel(total) : `${shown} of ${wishCountLabel(total)}`;
     const reserved = this.current()?.reservedCount;
-    const withReserved = reserved ? `${count} · ${reserved} reserved` : count;
-    const totalPrice = this.current()?.totalPrice ?? 0;
-    return totalPrice > 0 ? `${withReserved} · Total ${formatPrice(totalPrice)}` : withReserved;
+    return reserved ? `${count} · ${reserved} reserved by friends` : count;
+  });
+  protected readonly totalLabel = computed(() => {
+    const total = this.current()?.totalPrice ?? 0;
+    return total > 0 ? `Total ${formatPrice(total)}` : null;
   });
 
-  protected readonly editingId = signal<string | null>(null);
-  protected readonly name = signal('');
-  protected readonly description = signal('');
-  protected readonly url = signal('');
-  protected readonly price = signal('');
-  protected readonly priority = signal<Priority>('NICE_TO_HAVE');
-  protected readonly formWishlistId = signal<string | null>(null);
-  protected readonly nameTouched = signal(false);
-  protected readonly submitted = signal(false);
-  protected readonly saving = signal(false);
-  protected readonly formError = signal<string | null>(null);
-  protected readonly savedMessage = signal<string | null>(null);
+  // Add form
+  protected readonly adding = signal(false);
+  protected readonly addError = signal<string | null>(null);
+  protected readonly addedMessage = signal<string | null>(null);
 
-  protected readonly nameMissing = computed(() => this.name().trim().length === 0);
-  protected readonly urlInvalid = computed(() => {
-    const value = this.url().trim();
-    return value.length > 0 && !URL_PATTERN.test(value);
-  });
-  protected readonly priceInvalid = computed(() => {
-    const value = this.price().trim();
-    return value.length > 0 && !PRICE_PATTERN.test(value);
-  });
+  // Edit dialog
+  protected readonly editingItem = signal<Item | null>(null);
+  protected readonly editSaving = signal(false);
+  protected readonly editError = signal<string | null>(null);
 
   ngOnInit(): void {
     this.loadWishlists(this.route.snapshot.queryParamMap.get('list'));
@@ -144,8 +134,8 @@ export class Items implements OnInit {
     this.editNewList.set(false);
     this.search.set('');
     this.listMessage.set(null);
-    this.savedMessage.set(null);
-    this.resetForm();
+    this.notice.set(null);
+    this.clearAddForm();
     this.rememberList(id);
     this.items.set([]);
     this.loadItems();
@@ -160,7 +150,7 @@ export class Items implements OnInit {
     this.wishlistsService.createWishlist({ title: 'New list' }).subscribe({
       next: (created) => {
         this.creatingList.set(false);
-        this.resetForm();
+        this.clearAddForm();
         this.editNewList.set(true);
         this.loadWishlists(created.id);
       },
@@ -183,7 +173,7 @@ export class Items implements OnInit {
 
   protected onListDeleted(): void {
     this.editNewList.set(false);
-    this.resetForm();
+    this.clearAddForm();
     this.selectedId.set(null);
     this.loadWishlists();
   }
@@ -195,77 +185,75 @@ export class Items implements OnInit {
     }
   }
 
-  protected setField(field: 'name' | 'description' | 'url' | 'price', value: string): void {
-    this[field].set(value);
-    this.savedMessage.set(null);
-  }
-
-  protected setPriority(value: string): void {
-    this.priority.set(value === 'MUST_HAVE' ? 'MUST_HAVE' : 'NICE_TO_HAVE');
+  protected addWish(body: NewItem): void {
+    this.adding.set(true);
+    this.addError.set(null);
+    this.addedMessage.set(null);
+    this.itemsService.createItem({ ...body, wishlistId: this.selectedId() }).subscribe({
+      next: () => {
+        this.adding.set(false);
+        this.addForm()?.reset();
+        this.addedMessage.set(`“${body.name}” was added.`);
+        this.loadWishlists();
+      },
+      error: (err: unknown) => {
+        this.adding.set(false);
+        this.reloadIfGone(err);
+        this.addError.set(this.formErrorText(err, 'Could not create the wish.'));
+      },
+    });
   }
 
   protected startEdit(item: Item): void {
-    this.editingId.set(item.id);
-    this.name.set(item.name);
-    this.description.set(item.description ?? '');
-    this.url.set(item.url ?? '');
-    this.price.set(item.price === null ? '' : String(item.price));
-    this.priority.set(item.priority);
-    this.formWishlistId.set(item.wishlistId);
-    this.nameTouched.set(false);
-    this.submitted.set(false);
-    this.formError.set(null);
-    this.savedMessage.set(null);
+    this.editingItem.set(item);
+    this.editError.set(null);
+    this.notice.set(null);
+    this.addedMessage.set(null);
+    const dialog = this.editDialog()?.nativeElement;
+    if (dialog && !dialog.open) {
+      if (typeof dialog.showModal === 'function') {
+        dialog.showModal();
+      } else {
+        dialog.setAttribute('open', '');
+      }
+    }
   }
 
-  protected cancelEdit(): void {
-    this.resetForm();
-    this.savedMessage.set(null);
+  protected closeEdit(): void {
+    const dialog = this.editDialog()?.nativeElement;
+    if (dialog?.open) {
+      if (typeof dialog.close === 'function') {
+        dialog.close();
+      } else {
+        dialog.removeAttribute('open');
+      }
+    }
+    this.editingItem.set(null);
+    this.editError.set(null);
   }
 
-  protected submit(event: Event): void {
-    event.preventDefault();
-    this.nameTouched.set(true);
-    this.submitted.set(true);
-    if (this.nameMissing() || this.urlInvalid() || this.priceInvalid() || this.saving()) {
+  protected saveEdit(body: NewItem): void {
+    const item = this.editingItem();
+    if (!item) {
       return;
     }
-    const body = this.buildBody();
-    const editingId = this.editingId();
-    const moved = editingId !== null && body.wishlistId !== this.selectedId();
-    const request: Observable<unknown> = editingId
-      ? this.itemsService.updateItem(editingId, body)
-      : this.itemsService.createItem(body);
-
-    this.saving.set(true);
-    this.formError.set(null);
-    request.subscribe({
+    const moved = body.wishlistId !== this.selectedId();
+    this.editSaving.set(true);
+    this.editError.set(null);
+    this.itemsService.updateItem(item.id, body).subscribe({
       next: () => {
-        this.saving.set(false);
-        this.resetForm();
+        this.editSaving.set(false);
+        this.closeEdit();
         const target = this.wishlists().find((list) => list.id === body.wishlistId)?.title;
-        this.savedMessage.set(
-          moved
-            ? `“${body.name}” was moved to “${target}”.`
-            : editingId
-              ? `“${body.name}” was updated.`
-              : `“${body.name}” was added.`,
+        this.notice.set(
+          moved ? `“${body.name}” was moved to “${target}”.` : `“${body.name}” was updated.`,
         );
         this.loadWishlists();
       },
       error: (err: unknown) => {
-        this.saving.set(false);
+        this.editSaving.set(false);
         this.reloadIfGone(err);
-        const fields = fieldErrors(err);
-        const firstFieldError = Object.entries(fields)[0];
-        this.formError.set(
-          firstFieldError
-            ? `${firstFieldError[0]}: ${firstFieldError[1]}`
-            : this.describeError(
-                err,
-                editingId ? 'Could not save the wish.' : 'Could not create the wish.',
-              ),
-        );
+        this.editError.set(this.formErrorText(err, 'Could not save the wish.'));
       },
     });
   }
@@ -275,18 +263,20 @@ export class Items implements OnInit {
       return;
     }
     this.listMessage.set(null);
+    this.notice.set(null);
     this.itemsService.deleteItem(item.id).subscribe({
-      next: () => {
-        if (this.editingId() === item.id) {
-          this.resetForm();
-        }
-        this.loadWishlists();
-      },
+      next: () => this.loadWishlists(),
       error: (err: unknown) => {
         this.reloadIfGone(err);
         this.listMessage.set(this.describeError(err, `Could not delete “${item.name}”.`));
       },
     });
+  }
+
+  private clearAddForm(): void {
+    this.addForm()?.reset();
+    this.addError.set(null);
+    this.addedMessage.set(null);
   }
 
   private reloadIfGone(err: unknown): void {
@@ -304,40 +294,9 @@ export class Items implements OnInit {
     });
   }
 
-  private buildBody(): NewItem {
-    const description = this.description().trim();
-    const url = this.url().trim();
-    const price = this.price().trim();
-    const values: NewItem = {
-      name: this.name().trim(),
-      description: description || null,
-      url: url || null,
-      price: price ? Number(price.replace(',', '.')) : null,
-      priority: this.priority(),
-      wishlistId: this.formWishlistId() ?? this.selectedId(),
-    };
-    if (this.editingId()) {
-      return values;
-    }
-    const body: NewItem = { name: values.name, wishlistId: this.selectedId() };
-    if (values.description) body.description = values.description;
-    if (values.url) body.url = values.url;
-    if (values.price !== null) body.price = values.price;
-    if (values.priority === 'MUST_HAVE') body.priority = values.priority;
-    return body;
-  }
-
-  private resetForm(): void {
-    this.editingId.set(null);
-    this.name.set('');
-    this.description.set('');
-    this.url.set('');
-    this.price.set('');
-    this.priority.set('NICE_TO_HAVE');
-    this.formWishlistId.set(null);
-    this.nameTouched.set(false);
-    this.submitted.set(false);
-    this.formError.set(null);
+  private formErrorText(err: unknown, fallback: string): string {
+    const first = Object.entries(fieldErrors(err))[0];
+    return first ? `${first[0]}: ${first[1]}` : this.describeError(err, fallback);
   }
 
   private describeError(err: unknown, fallback: string): string {
