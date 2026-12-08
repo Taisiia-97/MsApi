@@ -4,6 +4,7 @@ export type ItemSort = 'priority' | 'price' | 'newest';
 
 export interface Item {
   id: string;
+  wishlistId: string;
   name: string;
   url: string | null;
   price: number | null;
@@ -18,6 +19,42 @@ export interface NewItem {
   url?: string | null;
   price?: number | null;
   priority?: Priority;
+  wishlistId?: string | null;
+}
+
+export interface Wishlist {
+  id: string;
+  title: string;
+  occasion: string | null;
+  eventDate: string | null;
+  shareToken: string;
+  publicLink: boolean;
+  wishCount: number;
+  totalPrice: number;
+  createdAt: string;
+}
+
+export interface WishlistRequest {
+  title: string;
+  occasion?: string | null;
+  eventDate?: string | null;
+  publicLink?: boolean;
+}
+
+export interface SharedItem {
+  id: string;
+  name: string;
+  url: string | null;
+  price: number | null;
+  priority: Priority;
+  description: string | null;
+}
+
+export interface SharedWishlist {
+  title: string;
+  occasion: string | null;
+  eventDate: string | null;
+  items: SharedItem[];
 }
 
 export interface Credentials {

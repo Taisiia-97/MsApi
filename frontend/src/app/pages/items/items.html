@@ -12,17 +12,40 @@
 
 <main class="page">
   <section class="list" aria-labelledby="items-title">
+    <nav class="tabs" aria-label="Your wishlists">
+      @for (list of wishlists(); track list.id) {
+        <button
+          class="tab"
+          type="button"
+          [class.active]="list.id === selectedId()"
+          [attr.aria-current]="list.id === selectedId() ? 'page' : null"
+          (click)="selectList(list.id)"
+        >
+          {{ list.title }} <span class="tab-count">{{ list.wishCount }}</span>
+        </button>
+      }
+      <button class="tab new" type="button" (click)="createList()" [disabled]="creatingList()">
+        + New list
+      </button>
+    </nav>
+
+    @if (current(); as list) {
+      <app-list-details
+        [wishlist]="list"
+        [editOnOpen]="editNewList()"
+        (saved)="onListSaved($event)"
+        (deleted)="onListDeleted()"
+      />
+    }
+
     <div class="list-header">
-      <div>
-        <h1 id="items-title">My items</h1>
-        <p class="count">
-          @if (loading()) {
-            Loading…
-          } @else {
-            {{ countLabel() }} · loaded from GET /items
-          }
-        </p>
-      </div>
+      <p class="count">
+        @if (loading()) {
+          Loading…
+        } @else {
+          {{ countLabel() }}
+        }
+      </p>
 
       <label class="search">
         <span class="search-label">Search by name</span>
@@ -36,7 +59,7 @@
       </label>
     </div>
 
-    <div class="sorts" role="group" aria-label="Sort items">
+    <div class="sorts" role="group" aria-label="Sort wishes">
       @for (option of sortOptions; track option.value) {
         <button
           class="chip"
@@ -61,8 +84,8 @@
       </div>
     } @else if (!loading() && items().length === 0) {
       <div class="empty">
-        <h2>No items yet</h2>
-        <p>Add your first item with the form on the right.</p>
+        <h2>No wishes in this list yet</h2>
+        <p>Add your first wish with the form on the right.</p>
       </div>
     } @else if (!loading() && filteredItems().length === 0) {
       <div class="empty">
@@ -94,7 +117,12 @@
                 </a>
               }
               <span class="spacer"></span>
-              <button class="icon-btn" type="button" (click)="startEdit(item)" [attr.aria-label]="'Edit ' + item.name">
+              <button
+                class="icon-btn"
+                type="button"
+                (click)="startEdit(item)"
+                [attr.aria-label]="'Edit ' + item.name"
+              >
                 Edit
               </button>
               <button
@@ -114,9 +142,13 @@
 
   <aside class="create">
     <form class="card" (submit)="submit($event)" novalidate>
-      <h2>{{ editingId() ? 'Edit item' : 'Add an item' }}</h2>
+      <h2>{{ editingId() ? 'Edit wish' : 'Add a wish' }}</h2>
       <p class="subtitle">
-        {{ editingId() ? 'Sends PUT /items/:id with your token.' : 'Sends POST /items with your token.' }}
+        @if (editingId()) {
+          Sends PUT /items/:id with your token.
+        } @else {
+          Goes to “{{ current()?.title }}”.
+        }
       </p>
 
       @if (formError(); as message) {
@@ -194,6 +226,24 @@
         </label>
       </div>
 
+      @if (editingId()) {
+        <label class="field">
+          <span class="label">List</span>
+          <select
+            class="input"
+            name="wishlistId"
+            [value]="formWishlistId()"
+            (change)="formWishlistId.set($any($event.target).value)"
+          >
+            @for (list of wishlists(); track list.id) {
+              <option [value]="list.id" [selected]="list.id === formWishlistId()">
+                {{ list.title }}
+              </option>
+            }
+          </select>
+        </label>
+      }
+
       <label class="field">
         <span class="label">Note for friends</span>
         <textarea
@@ -210,7 +260,7 @@
         @if (editingId()) {
           {{ saving() ? 'Saving…' : 'Save changes' }}
         } @else {
-          {{ saving() ? 'Creating…' : 'Create item' }}
+          {{ saving() ? 'Adding…' : 'Add wish' }}
         }
       </button>
       @if (editingId()) {

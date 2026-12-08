@@ -59,4 +59,30 @@
         </sql>
     </changeSet>
 
+    <changeSet id="7" author="t.yelisieieva">
+        <sql>
+            CREATE TABLE wishlists (
+            id BINARY(16) PRIMARY KEY,
+            user_id BINARY(16) NOT NULL,
+            title VARCHAR(255) NOT NULL,
+            occasion VARCHAR(100) NULL,
+            event_date DATE NULL,
+            share_token VARCHAR(32) NOT NULL UNIQUE,
+            public_link BOOLEAN NOT NULL DEFAULT TRUE,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            CONSTRAINT fk_wishlist_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE);
+
+            INSERT INTO wishlists (id, user_id, title, share_token)
+            SELECT UUID_TO_BIN(UUID()), id, 'My wishlist', LOWER(HEX(RANDOM_BYTES(6))) FROM users;
+
+            ALTER TABLE items ADD COLUMN wishlist_id BINARY(16) NULL;
+
+            UPDATE items i JOIN wishlists w ON w.user_id = i.user_id SET i.wishlist_id = w.id;
+
+            ALTER TABLE items
+            MODIFY wishlist_id BINARY(16) NOT NULL,
+            ADD CONSTRAINT fk_item_wishlist FOREIGN KEY (wishlist_id) REFERENCES wishlists(id) ON DELETE CASCADE;
+        </sql>
+    </changeSet>
+
 </databaseChangeLog>

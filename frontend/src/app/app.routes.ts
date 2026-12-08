@@ -15,8 +15,13 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/register/register').then((m) => m.Register),
   },
   {
+    path: 'w/:token',
+    title: 'Wishlist · MS API',
+    loadComponent: () => import('./pages/shared/shared').then((m) => m.Shared),
+  },
+  {
     path: 'items',
-    title: 'My items · MS API',
+    title: 'My wishlists · MS API',
     canActivate: [authGuard],
     loadComponent: () => import('./pages/items/items').then((m) => m.Items),
   },

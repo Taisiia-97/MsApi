@@ -23,6 +23,8 @@ public class Item {
     UUID id;
     @ManyToOne
     User user;
+    @ManyToOne
+    Wishlist wishlist;
     String name;
     @Column(columnDefinition = "BLOB")
     String description;

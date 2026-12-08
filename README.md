@@ -88,15 +88,59 @@ The front-end follows this design. The full design is also available as a PDF: [
   "token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyMjlAZ21haWwuY29tIiwiaWF0IjoxNzQxNDc2NzM2LCJleHAiOjE3NDE0ODAzMzZ9.6zb3F1e-kCmxWyIzYLVGBGA99hCfuv6r6mT1fJS7ZTg"
 }
 ```
+## Wishlists
+
+Every user can have several wishlists (for example a birthday and a wedding). Each list has its own title, occasion, date and share link. A user without lists gets an empty "My wishlist" the first time they open `GET /wishlists`. These endpoints need the token as Bearer Authorization.
+
+| Method | Path | Result |
+| --- | --- | --- |
+| `GET` | `/wishlists` | 200, the user's lists, oldest first, each with `wishCount` and `totalPrice` |
+| `POST` | `/wishlists` | 201 with the new list. Validation errors: 400 |
+| `GET` | `/wishlists/{id}` | 200. Not the user's list: 404 |
+| `PUT` | `/wishlists/{id}` | 200 with the updated list. Validation errors: 400; not the user's list: 404 |
+| `DELETE` | `/wishlists/{id}` | 204, deletes the list and its wishes. Not the user's list: 404 |
+| `POST` | `/wishlists/{id}/share-token` | 200 with a new `shareToken`; the old link stops working. Not the user's list: 404 |
+
+`title` is required (up to 255 characters), `occasion` is optional (up to 100), `eventDate` is an ISO date, and `publicLink` says whether anyone with the link can view the list (default `true`; kept as is on PUT when missing).
+
+### Example request (POST and PUT)
+```json
+{
+  "title": "My 30th birthday",
+  "occasion": "Birthday",
+  "eventDate": "2027-01-12",
+  "publicLink": true
+}
+```
+
+### Example response
+```json
+{
+  "id": "9b2f6c1e-4d1a-4c55-9a51-2f3c8f7d6a10",
+  "title": "My 30th birthday",
+  "occasion": "Birthday",
+  "eventDate": "2027-01-12",
+  "shareToken": "k3x9q2m7a1zp",
+  "publicLink": true,
+  "wishCount": 5,
+  "totalPrice": 1856.50,
+  "createdAt": "2026-12-08T10:15:00Z"
+}
+```
+
+## Shared wishlists (public)
+
+`GET /shared/{token}?sort=priority|price|newest` needs no token. It returns the list's `title`, `occasion`, `eventDate` and `items` (id, name, url, price, priority, description), never the owner's data. An unknown token, or a list with `publicLink: false`, returns 404. In the app, the link to share is `<site>/w/<shareToken>`.
+
 ## Items
 
 All item endpoints need the token as Bearer Authorization (or Authorize in Swagger). Only `name` is required. `description` is the note for friends, `url` must start with `http://` or `https://`, `price` is in zł (0 or more, up to 2 decimals), and `priority` is `MUST_HAVE` or `NICE_TO_HAVE` (default).
 
 | Method | Path | Result |
 | --- | --- | --- |
-| `GET` | `/items?sort=priority\|price\|newest` | 200, the user's items. `priority` (default): Must have first, then newest; `price`: low to high, no price last; `newest`: newest first. Unknown sort: 400 |
-| `POST` | `/items` | 204. Validation errors: 400 |
-| `PUT` | `/items/{id}` | 200 with the updated item. Validation errors: 400; not the user's item: 404 |
+| `GET` | `/items?wishlistId=…&sort=priority\|price\|newest` | 200, the items of one of the user's lists, or of all lists when `wishlistId` is missing. Someone else's list: 404. `priority` (default): Must have first, then newest; `price`: low to high, no price last; `newest`: newest first. Unknown sort: 400 |
+| `POST` | `/items` | 204. Goes to `wishlistId`, or to the user's first list when it is missing. Validation errors: 400; someone else's list: 404 |
+| `PUT` | `/items/{id}` | 200 with the updated item; a different `wishlistId` moves it. Validation errors: 400; not the user's item or list: 404 |
 | `DELETE` | `/items/{id}` | 204. Not the user's item: 404 |
 
 ### Example request (POST and PUT)
@@ -106,7 +150,8 @@ All item endpoints need the token as Bearer Authorization (or Authorize in Swagg
   "url": "https://example-electronics.pl/headphones-x",
   "price": 899.00,
   "priority": "MUST_HAVE",
-  "description": "Black, over-ear."
+  "description": "Black, over-ear.",
+  "wishlistId": "9b2f6c1e-4d1a-4c55-9a51-2f3c8f7d6a10"
 }
 ```
 
@@ -114,6 +159,7 @@ All item endpoints need the token as Bearer Authorization (or Authorize in Swagg
 ```json
 {
   "id": "3ee09787-29ea-4adf-8570-28f1999fb17f",
+  "wishlistId": "9b2f6c1e-4d1a-4c55-9a51-2f3c8f7d6a10",
   "name": "Noise-cancelling headphones",
   "url": "https://example-electronics.pl/headphones-x",
   "price": 899.00,

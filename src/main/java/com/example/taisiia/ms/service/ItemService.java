@@ -2,16 +2,12 @@ package com.example.taisiia.ms.service;
 
 import com.example.taisiia.ms.domain.dao.Item;
 import com.example.taisiia.ms.domain.dao.Priority;
-import com.example.taisiia.ms.domain.dao.User;
 import com.example.taisiia.ms.domain.dto.ItemDto;
 import com.example.taisiia.ms.domain.dto.ItemSort;
 import com.example.taisiia.ms.domain.dto.RegisterItemRequest;
 import com.example.taisiia.ms.exception.ItemNotFoundException;
 import com.example.taisiia.ms.repository.ItemRepository;
-import com.example.taisiia.ms.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,19 +18,24 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ItemService {
     private final ItemRepository itemRepository;
-    private final UserRepository userRepository;
+    private final CurrentUserService currentUserService;
+    private final WishlistService wishlistService;
 
+    @Transactional
     public void createItem(RegisterItemRequest request) {
         var item = Item.builder()
-                .user(currentUser())
+                .user(currentUserService.user())
+                .wishlist(wishlistService.ownOrFirst(request.wishlistId()))
                 .build();
         applyRequest(item, request);
         itemRepository.save(item);
     }
 
-    public List<ItemDto> getItemsByUser(ItemSort sort) {
-        return itemRepository.findByUserLogin(currentLogin())
-                .stream()
+    public List<ItemDto> getItems(UUID wishlistId, ItemSort sort) {
+        var items = wishlistId == null
+                ? itemRepository.findByUserLogin(currentUserService.login())
+                : itemRepository.findByWishlist(wishlistService.findOwn(wishlistId));
+        return items.stream()
                 .sorted(sort.comparator())
                 .map(ItemDto::from)
                 .toList();
@@ -44,6 +45,9 @@ public class ItemService {
     public ItemDto updateItem(UUID id, RegisterItemRequest request) {
         var item = findOwnItem(id);
         applyRequest(item, request);
+        if (request.wishlistId() != null) {
+            item.setWishlist(wishlistService.findOwn(request.wishlistId()));
+        }
         return ItemDto.from(itemRepository.save(item));
     }
 
@@ -53,7 +57,7 @@ public class ItemService {
     }
 
     private Item findOwnItem(UUID id) {
-        return itemRepository.findByIdAndUserLogin(id, currentLogin())
+        return itemRepository.findByIdAndUserLogin(id, currentUserService.login())
                 .orElseThrow(() -> new ItemNotFoundException(id));
     }
 
@@ -63,15 +67,5 @@ public class ItemService {
         item.setUrl(request.url());
         item.setPrice(request.price());
         item.setPriority(request.priority() != null ? request.priority() : Priority.NICE_TO_HAVE);
-    }
-
-    private User currentUser() {
-        var login = currentLogin();
-        return userRepository.findByLogin(login)
-                .orElseThrow(() -> new UsernameNotFoundException("User " + login + " not found."));
-    }
-
-    private static String currentLogin() {
-        return SecurityContextHolder.getContext().getAuthentication().getName();
     }
 }

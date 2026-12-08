@@ -1,0 +1,46 @@
+.own {
+  font-size: 15px;
+  color: #fff;
+  text-decoration: none;
+  padding: 9px 13px;
+  border: 1px solid #3a404c;
+  border-radius: 8px;
+
+  &:hover {
+    background: #222834;
+  }
+}
+
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 40px 32px 64px;
+}
+
+.occasion {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--primary);
+}
+
+h1 {
+  font-size: 36px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.count {
+  margin-bottom: 20px;
+}
+
+@media (max-width: 700px) {
+  .page {
+    padding: 24px 16px 48px;
+  }
+
+  .topbar {
+    padding: 10px 16px;
+  }
+}

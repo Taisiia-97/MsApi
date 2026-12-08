@@ -31,6 +31,7 @@ public class ItemController {
     private static final String ITEM_EXAMPLE = """
             {
               "id": "3ee09787-29ea-4adf-8570-28f1999fb17f",
+              "wishlistId": "9b2f6c1e-4d1a-4c55-9a51-2f3c8f7d6a10",
               "name": "Noise-cancelling headphones",
               "url": "https://example-electronics.pl/headphones-x",
               "price": 899.00,
@@ -48,10 +49,13 @@ public class ItemController {
     private static final String NOT_FOUND_EXAMPLE = """
             { "message": "Item 3ee09787-29ea-4adf-8570-28f1999fb17f not found." }
             """;
+    private static final String WISHLIST_NOT_FOUND_EXAMPLE = """
+            { "message": "Wishlist 9b2f6c1e-4d1a-4c55-9a51-2f3c8f7d6a10 not found." }
+            """;
 
     private final ItemService itemService;
 
-    @Operation(description = "Get the current user's items, sorted by priority (default), price or newest.")
+    @Operation(description = "Get the current user's items from one wishlist, or from all lists when wishlistId is missing, sorted by priority (default), price or newest.")
     @ApiResponses({
             @ApiResponse(description = "List of items", responseCode = "200", content = @Content(
                     mediaType = MediaType.APPLICATION_JSON_VALUE,
@@ -62,24 +66,34 @@ public class ItemController {
                     schema = @Schema(implementation = ErrorDto.class),
                     examples = @ExampleObject(name = "Unknown sort",
                             value = "{ \"message\": \"Unknown sort 'cheapest'. Use priority, price or newest.\" }"))),
-            @ApiResponse(description = UNAUTHORIZED, responseCode = "401")
+            @ApiResponse(description = UNAUTHORIZED, responseCode = "401"),
+            @ApiResponse(description = "No wishlist with this id belongs to the current user.", responseCode = "404", content = @Content(
+                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                    schema = @Schema(implementation = ErrorDto.class),
+                    examples = @ExampleObject(name = "Wishlist not found", value = WISHLIST_NOT_FOUND_EXAMPLE)))
     })
     @GetMapping
     public List<ItemDto> getItemsByUser(
+            @Parameter(description = "Only the wishes of this wishlist; missing means all of your wishes.")
+            @RequestParam(required = false) UUID wishlistId,
             @Parameter(description = "priority: Must have first, then newest; price: low to high, no price last; newest: newest first.",
                     schema = @Schema(allowableValues = {"priority", "price", "newest"}))
             @RequestParam(defaultValue = "priority") String sort) {
-        return itemService.getItemsByUser(ItemSort.from(sort));
+        return itemService.getItems(wishlistId, ItemSort.from(sort));
     }
 
-    @Operation(description = "Create a new item. Only the name is required; priority defaults to NICE_TO_HAVE.")
+    @Operation(description = "Create a new item. Only the name is required; priority defaults to NICE_TO_HAVE and wishlistId to your first list.")
     @ApiResponses({
             @ApiResponse(description = "Item created successfully.", responseCode = "204"),
             @ApiResponse(description = "Validation errors.", responseCode = "400", content = @Content(
                     mediaType = MediaType.APPLICATION_JSON_VALUE,
                     array = @ArraySchema(schema = @Schema(implementation = FieldErrorDto.class)),
                     examples = @ExampleObject(name = "Validation errors", value = VALIDATION_EXAMPLE))),
-            @ApiResponse(description = UNAUTHORIZED, responseCode = "401")
+            @ApiResponse(description = UNAUTHORIZED, responseCode = "401"),
+            @ApiResponse(description = "No wishlist with this wishlistId belongs to the current user.", responseCode = "404", content = @Content(
+                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                    schema = @Schema(implementation = ErrorDto.class),
+                    examples = @ExampleObject(name = "Wishlist not found", value = WISHLIST_NOT_FOUND_EXAMPLE)))
     })
     @PostMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -87,7 +101,7 @@ public class ItemController {
         itemService.createItem(registerItemRequest);
     }
 
-    @Operation(description = "Replace all fields of one of the current user's items.")
+    @Operation(description = "Replace all fields of one of the current user's items. A different wishlistId moves the item to that list.")
     @ApiResponses({
             @ApiResponse(description = "The updated item.", responseCode = "200", content = @Content(
                     mediaType = MediaType.APPLICATION_JSON_VALUE,
@@ -98,10 +112,12 @@ public class ItemController {
                     array = @ArraySchema(schema = @Schema(implementation = FieldErrorDto.class)),
                     examples = @ExampleObject(name = "Validation errors", value = VALIDATION_EXAMPLE))),
             @ApiResponse(description = UNAUTHORIZED, responseCode = "401"),
-            @ApiResponse(description = "No item with this id belongs to the current user.", responseCode = "404", content = @Content(
+            @ApiResponse(description = "No item with this id, or no wishlist with this wishlistId, belongs to the current user.", responseCode = "404", content = @Content(
                     mediaType = MediaType.APPLICATION_JSON_VALUE,
                     schema = @Schema(implementation = ErrorDto.class),
-                    examples = @ExampleObject(name = "Not found", value = NOT_FOUND_EXAMPLE)))
+                    examples = {
+                            @ExampleObject(name = "Item not found", value = NOT_FOUND_EXAMPLE),
+                            @ExampleObject(name = "Wishlist not found", value = WISHLIST_NOT_FOUND_EXAMPLE)}))
     })
     @PutMapping("/{id}")
     public ItemDto updateItem(@PathVariable UUID id, @Valid @RequestBody RegisterItemRequest registerItemRequest) {

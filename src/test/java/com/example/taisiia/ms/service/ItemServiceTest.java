@@ -1,5 +1,7 @@
 package com.example.taisiia.ms.service;
 
+import com.example.taisiia.ms.exception.WishlistNotFoundException;
+import com.example.taisiia.ms.domain.dao.Wishlist;
 import com.example.taisiia.ms.domain.dao.Item;
 import com.example.taisiia.ms.domain.dao.Priority;
 import com.example.taisiia.ms.domain.dao.User;
@@ -35,7 +37,8 @@ class ItemServiceTest {
 
     private final ItemRepository itemRepository = mock(ItemRepository.class);
     private final UserRepository userRepository = mock(UserRepository.class);
-    private final ItemService itemService = new ItemService(itemRepository, userRepository);
+    private final WishlistService wishlistService = mock(WishlistService.class);
+    private final ItemService itemService = new ItemService(itemRepository, new CurrentUserService(userRepository), wishlistService);
     private final User user = new User(UUID.randomUUID(), LOGIN, "Password12!");
 
     @BeforeEach
@@ -55,7 +58,7 @@ class ItemServiceTest {
     @Test
     void shouldCreateItemWithAllFields() {
         var request = new RegisterItemRequest("Headphones", "Black, over-ear.",
-                "https://example-electronics.pl/x", new BigDecimal("899.00"), Priority.MUST_HAVE);
+                "https://example-electronics.pl/x", new BigDecimal("899.00"), Priority.MUST_HAVE, null);
         when(userRepository.findByLogin(LOGIN)).thenReturn(Optional.of(user));
 
         itemService.createItem(request);
@@ -75,7 +78,7 @@ class ItemServiceTest {
     void shouldDefaultPriorityToNiceToHave() {
         when(userRepository.findByLogin(LOGIN)).thenReturn(Optional.of(user));
 
-        itemService.createItem(new RegisterItemRequest("Book", null, null, null, null));
+        itemService.createItem(new RegisterItemRequest("Book", null, null, null, null, null));
 
         var itemCaptor = ArgumentCaptor.forClass(Item.class);
         verify(itemRepository).save(itemCaptor.capture());
@@ -90,9 +93,9 @@ class ItemServiceTest {
                 .priority(Priority.NICE_TO_HAVE).createdAt(createdAt).build();
         when(itemRepository.findByUserLogin(LOGIN)).thenReturn(List.of(item));
 
-        var result = itemService.getItemsByUser(ItemSort.PRIORITY);
+        var result = itemService.getItems(null, ItemSort.PRIORITY);
 
-        assertThat(result).containsExactly(new ItemDto(item.getId(), "Book", "https://example-books.pl/ddia",
+        assertThat(result).containsExactly(new ItemDto(item.getId(), null, "Book", "https://example-books.pl/ddia",
                 new BigDecimal("189.00"), Priority.NICE_TO_HAVE, "Paperback", createdAt));
     }
 
@@ -124,7 +127,7 @@ class ItemServiceTest {
 
     private List<String> namesSortedBy(ItemSort sort) {
         when(itemRepository.findByUserLogin(LOGIN)).thenReturn(List.of(cheapNice, noPriceMust, expensiveMust, cheapMust));
-        return itemService.getItemsByUser(sort).stream().map(ItemDto::name).toList();
+        return itemService.getItems(null, sort).stream().map(ItemDto::name).toList();
     }
 
     private Item wish(String name, Priority priority, String price, int day) {
@@ -141,7 +144,7 @@ class ItemServiceTest {
         when(itemRepository.save(any(Item.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         var result = itemService.updateItem(id, new RegisterItemRequest("New", "Note",
-                "https://shop.pl/a", new BigDecimal("10.50"), Priority.MUST_HAVE));
+                "https://shop.pl/a", new BigDecimal("10.50"), Priority.MUST_HAVE, null));
 
         assertThat(result.name()).isEqualTo("New");
         assertThat(result.price()).isEqualByComparingTo("10.50");
@@ -154,7 +157,7 @@ class ItemServiceTest {
         var id = UUID.randomUUID();
         when(itemRepository.findByIdAndUserLogin(id, LOGIN)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> itemService.updateItem(id, new RegisterItemRequest("New", null, null, null, null)))
+        assertThatThrownBy(() -> itemService.updateItem(id, new RegisterItemRequest("New", null, null, null, null, null)))
                 .isInstanceOf(ItemNotFoundException.class);
         verify(itemRepository, never()).save(any());
     }
@@ -177,5 +180,73 @@ class ItemServiceTest {
 
         assertThatThrownBy(() -> itemService.deleteItem(id)).isInstanceOf(ItemNotFoundException.class);
         verify(itemRepository, never()).delete(any());
+    }
+
+    @Test
+    void shouldPutNewItemInTheChosenWishlist() {
+        var wishlist = Wishlist.builder().id(UUID.randomUUID()).user(user).title("Birthday").build();
+        when(userRepository.findByLogin(LOGIN)).thenReturn(Optional.of(user));
+        when(wishlistService.ownOrFirst(wishlist.getId())).thenReturn(wishlist);
+
+        itemService.createItem(new RegisterItemRequest("Book", null, null, null, null, wishlist.getId()));
+
+        var itemCaptor = ArgumentCaptor.forClass(Item.class);
+        verify(itemRepository).save(itemCaptor.capture());
+        assertThat(itemCaptor.getValue().getWishlist()).isEqualTo(wishlist);
+    }
+
+    @Test
+    void shouldNotCreateItemInAnotherUsersWishlist() {
+        var foreignId = UUID.randomUUID();
+        when(userRepository.findByLogin(LOGIN)).thenReturn(Optional.of(user));
+        when(wishlistService.ownOrFirst(foreignId)).thenThrow(WishlistNotFoundException.byId(foreignId));
+
+        assertThatThrownBy(() -> itemService.createItem(new RegisterItemRequest("Book", null, null, null, null, foreignId)))
+                .isInstanceOf(WishlistNotFoundException.class);
+        verify(itemRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldListOnlyTheItemsOfOneWishlist() {
+        var wishlist = Wishlist.builder().id(UUID.randomUUID()).user(user).title("Birthday").build();
+        var book = Item.builder().id(UUID.randomUUID()).user(user).wishlist(wishlist).name("Book")
+                .priority(Priority.NICE_TO_HAVE).build();
+        when(wishlistService.findOwn(wishlist.getId())).thenReturn(wishlist);
+        when(itemRepository.findByWishlist(wishlist)).thenReturn(List.of(book));
+
+        var result = itemService.getItems(wishlist.getId(), ItemSort.PRIORITY);
+
+        assertThat(result).extracting(ItemDto::name).containsExactly("Book");
+        assertThat(result.get(0).wishlistId()).isEqualTo(wishlist.getId());
+        verify(itemRepository, never()).findByUserLogin(any());
+    }
+
+    @Test
+    void shouldMoveItemToAnotherOwnWishlist() {
+        var from = Wishlist.builder().id(UUID.randomUUID()).user(user).title("My wishlist").build();
+        var to = Wishlist.builder().id(UUID.randomUUID()).user(user).title("Birthday").build();
+        var id = UUID.randomUUID();
+        var item = Item.builder().id(id).user(user).wishlist(from).name("Book").build();
+        when(itemRepository.findByIdAndUserLogin(id, LOGIN)).thenReturn(Optional.of(item));
+        when(wishlistService.findOwn(to.getId())).thenReturn(to);
+        when(itemRepository.save(any(Item.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var result = itemService.updateItem(id, new RegisterItemRequest("Book", null, null, null, null, to.getId()));
+
+        assertThat(result.wishlistId()).isEqualTo(to.getId());
+    }
+
+    @Test
+    void shouldKeepTheWishlistWhenUpdateHasNoWishlistId() {
+        var list = Wishlist.builder().id(UUID.randomUUID()).user(user).title("My wishlist").build();
+        var id = UUID.randomUUID();
+        var item = Item.builder().id(id).user(user).wishlist(list).name("Book").build();
+        when(itemRepository.findByIdAndUserLogin(id, LOGIN)).thenReturn(Optional.of(item));
+        when(itemRepository.save(any(Item.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var result = itemService.updateItem(id, new RegisterItemRequest("Book", null, null, null, null, null));
+
+        assertThat(result.wishlistId()).isEqualTo(list.getId());
+        verify(wishlistService, never()).findOwn(any());
     }
 }
