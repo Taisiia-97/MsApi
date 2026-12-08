@@ -76,3 +76,4 @@ Every controller endpoint, new or changed, must be documented with springdoc/Ope
 - `bin/` and `target/` are build output — ignore them.
 - `application.yml` holds local DB credentials and the JWT secret — don't copy them elsewhere or add new secrets to the repo.
 - Keep `README.md` in sync when endpoints change.
+- Frontend files (`.ts`, `.html`, `.css`, `.scss`, `.json`, `.js`, `.mjs` under `frontend/`) are auto-formatted with Prettier after every Claude edit by the hook in `.claude/settings.json` (`.claude/hooks/format-frontend.mjs`). Java files are not auto-formatted.
