@@ -1,5 +1,6 @@
 package com.example.taisiia.ms.controller;
 
+import com.example.taisiia.ms.exception.WishlistNotFoundException;
 import com.example.taisiia.ms.config.SecurityConfig;
 import com.example.taisiia.ms.domain.dao.Priority;
 import com.example.taisiia.ms.domain.dto.ItemDto;
@@ -63,9 +64,9 @@ class ItemControllerTest {
     @Test
     void shouldGetItemsSortedByPriorityByDefault() throws Exception {
         var itemUuid = UUID.randomUUID();
-        var item = new ItemDto(itemUuid, "My item", "https://shop.pl/a", new BigDecimal("899.00"),
+        var item = new ItemDto(itemUuid, null, "My item", "https://shop.pl/a", new BigDecimal("899.00"),
                 Priority.MUST_HAVE, "My item description", Instant.parse("2026-12-08T10:15:00Z"));
-        when(itemService.getItemsByUser(ItemSort.PRIORITY)).thenReturn(List.of(item));
+        when(itemService.getItems(null, ItemSort.PRIORITY)).thenReturn(List.of(item));
 
         mockMvc.perform(get("/items").header("Authorization", token))
                 .andExpect(status().isOk())
@@ -81,12 +82,12 @@ class ItemControllerTest {
 
     @Test
     void shouldPassTheSortParameter() throws Exception {
-        when(itemService.getItemsByUser(ItemSort.NEWEST)).thenReturn(List.of());
+        when(itemService.getItems(null, ItemSort.NEWEST)).thenReturn(List.of());
 
         mockMvc.perform(get("/items").param("sort", "newest").header("Authorization", token))
                 .andExpect(status().isOk());
 
-        verify(itemService).getItemsByUser(ItemSort.NEWEST);
+        verify(itemService).getItems(null, ItemSort.NEWEST);
     }
 
     @Test
@@ -105,7 +106,7 @@ class ItemControllerTest {
     @Test
     void shouldCreateItem() throws Exception {
         var request = new RegisterItemRequest("My item", "My item description",
-                "https://shop.pl/a", new BigDecimal("10.00"), Priority.NICE_TO_HAVE);
+                "https://shop.pl/a", new BigDecimal("10.00"), Priority.NICE_TO_HAVE, null);
 
         mockMvc.perform(post("/items")
                         .header("Authorization", token)
@@ -118,7 +119,7 @@ class ItemControllerTest {
 
     @Test
     void shouldRejectInvalidUrlAndNegativePrice() throws Exception {
-        var request = new RegisterItemRequest("My item", null, "shop.pl", new BigDecimal("-5"), null);
+        var request = new RegisterItemRequest("My item", null, "shop.pl", new BigDecimal("-5"), null, null);
 
         mockMvc.perform(post("/items")
                         .header("Authorization", token)
@@ -142,7 +143,7 @@ class ItemControllerTest {
 
     @Test
     void shouldNotCreateItemsIfTokenIsInvalid() throws Exception {
-        var request = new RegisterItemRequest("My item", null, null, null, null);
+        var request = new RegisterItemRequest("My item", null, null, null, null, null);
         mockMvc.perform(post("/items")
                         .header("Authorization", "Empty ")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -153,8 +154,8 @@ class ItemControllerTest {
     @Test
     void shouldUpdateItem() throws Exception {
         var id = UUID.randomUUID();
-        var request = new RegisterItemRequest("New name", null, null, new BigDecimal("15.00"), Priority.MUST_HAVE);
-        var updated = new ItemDto(id, "New name", null, new BigDecimal("15.00"), Priority.MUST_HAVE, null,
+        var request = new RegisterItemRequest("New name", null, null, new BigDecimal("15.00"), Priority.MUST_HAVE, null);
+        var updated = new ItemDto(id, null, "New name", null, new BigDecimal("15.00"), Priority.MUST_HAVE, null,
                 Instant.parse("2026-12-08T10:15:00Z"));
         when(itemService.updateItem(id, request)).thenReturn(updated);
 
@@ -221,5 +222,30 @@ class ItemControllerTest {
                 .and()
                 .signWith(secretKey)
                 .compact();
+    }
+
+    @Test
+    void shouldPassTheWishlistIdParameter() throws Exception {
+        var wishlistId = UUID.randomUUID();
+        when(itemService.getItems(wishlistId, ItemSort.PRIORITY)).thenReturn(List.of());
+
+        mockMvc.perform(get("/items").param("wishlistId", wishlistId.toString()).header("Authorization", token))
+                .andExpect(status().isOk());
+
+        verify(itemService).getItems(wishlistId, ItemSort.PRIORITY);
+    }
+
+    @Test
+    void shouldReturnNotFoundForAnotherUsersWishlist() throws Exception {
+        var wishlistId = UUID.randomUUID();
+        doThrow(WishlistNotFoundException.byId(wishlistId)).when(itemService).createItem(any());
+        var request = new RegisterItemRequest("My item", null, null, null, null, wishlistId);
+
+        mockMvc.perform(post("/items")
+                        .header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Wishlist " + wishlistId + " not found."));
     }
 }

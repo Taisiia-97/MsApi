@@ -1,0 +1,89 @@
+<div class="head">
+  @if (occasion()) {
+    <p class="occasion">{{ occasion() }}</p>
+  }
+  <div class="title-row">
+    <h1 id="items-title">{{ wishlist().title }}</h1>
+    @if (!editing()) {
+      <button class="icon-btn" type="button" (click)="startEdit()">Edit list</button>
+    }
+    <button class="icon-btn danger" type="button" (click)="deleteList()" [disabled]="busy()">
+      Delete list
+    </button>
+  </div>
+</div>
+
+@if (error(); as message) {
+  <div class="alert error" role="alert">{{ message }}</div>
+}
+
+@if (editing()) {
+  <form class="list-form" (submit)="saveEdit($event)" novalidate aria-label="Edit list">
+    <label class="field title">
+      <span class="label">List name <span class="required" aria-hidden="true">*</span></span>
+      <input
+        class="input"
+        [class.invalid]="titleTouched() && titleMissing()"
+        type="text"
+        name="title"
+        maxlength="255"
+        [value]="title()"
+        (input)="title.set($any($event.target).value)"
+        (blur)="titleTouched.set(true)"
+      />
+      @if (titleTouched() && titleMissing()) {
+        <span class="field-error">List name is required.</span>
+      }
+    </label>
+    <label class="field">
+      <span class="label">Occasion</span>
+      <input
+        class="input"
+        type="text"
+        name="occasion"
+        maxlength="100"
+        placeholder="Birthday, Wedding…"
+        [value]="occasionInput()"
+        (input)="occasionInput.set($any($event.target).value)"
+      />
+    </label>
+    <label class="field">
+      <span class="label">Date</span>
+      <input
+        class="input"
+        type="date"
+        name="eventDate"
+        [value]="eventDate()"
+        (input)="eventDate.set($any($event.target).value)"
+      />
+    </label>
+    <div class="form-actions">
+      <button class="icon-btn primary" type="submit" [disabled]="busy()">Save list</button>
+      <button class="icon-btn" type="button" (click)="editing.set(false)">Cancel</button>
+    </div>
+  </form>
+}
+
+<section class="share" aria-label="Share this list">
+  <span class="label">Share link</span>
+  <div class="share-row">
+    <input class="input" type="text" readonly aria-label="Share link" [value]="shareLink()" />
+    <button class="icon-btn" type="button" (click)="copy()">
+      {{ copied() ? 'Copied' : 'Copy' }}
+    </button>
+    <button class="icon-btn" type="button" (click)="newLink()" [disabled]="busy()">New link</button>
+  </div>
+  <label class="switch">
+    <input
+      type="checkbox"
+      name="publicLink"
+      [checked]="wishlist().publicLink"
+      [disabled]="busy()"
+      (change)="setPublic($any($event.target).checked)"
+    />
+    <span>
+      Anyone with the link can view
+      <span class="hint">Friends open it without an account</span>
+    </span>
+  </label>
+</section>

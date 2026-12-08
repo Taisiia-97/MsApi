@@ -1,11 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
+import { formatPrice, shopDomain, SORT_OPTIONS, wishCountLabel } from '../../core/format';
 import { fieldErrors, isServerUnreachable } from '../../core/http-errors';
 import { ItemsService } from '../../core/items.service';
-import { Item, ItemSort, NewItem, Priority } from '../../core/models';
+import { Item, ItemSort, NewItem, Priority, Wishlist } from '../../core/models';
+import { WishlistsService } from '../../core/wishlists.service';
 import { Logo } from '../../shared/logo';
+import { ListDetails } from './list-details/list-details';
 
 /** Same limit as @Size(max = 65535) on RegisterItemRequest.description. */
 export const DESCRIPTION_MAX_LENGTH = 65535;
@@ -13,28 +17,34 @@ export const DESCRIPTION_MAX_LENGTH = 65535;
 const URL_PATTERN = /^https?:\/\/.+/;
 const PRICE_PATTERN = /^\d{1,8}([.,]\d{1,2})?$/;
 
-const PRICE_FORMAT = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 2 });
-
-export const SORT_OPTIONS: { value: ItemSort; label: string }[] = [
-  { value: 'priority', label: 'Priority' },
-  { value: 'price', label: 'Price: low to high' },
-  { value: 'newest', label: 'Newest' },
-];
-
 @Component({
   selector: 'app-items',
-  imports: [Logo],
+  imports: [Logo, ListDetails],
   templateUrl: './items.html',
   styleUrl: './items.scss',
 })
 export class Items implements OnInit {
   protected readonly auth = inject(AuthService);
   private readonly itemsService = inject(ItemsService);
+  private readonly wishlistsService = inject(WishlistsService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly descriptionMaxLength = DESCRIPTION_MAX_LENGTH;
   protected readonly sortOptions = SORT_OPTIONS;
+  protected readonly formatPrice = formatPrice;
+  protected readonly shopDomain = shopDomain;
 
-  // List
+  // Wishlists
+  protected readonly wishlists = signal<Wishlist[]>([]);
+  protected readonly selectedId = signal<string | null>(null);
+  protected readonly current = computed(
+    () => this.wishlists().find((list) => list.id === this.selectedId()) ?? null,
+  );
+  protected readonly editNewList = signal(false);
+  protected readonly creatingList = signal(false);
+
+  // Wishes of the chosen list
   protected readonly items = signal<Item[]>([]);
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
@@ -51,8 +61,9 @@ export class Items implements OnInit {
   protected readonly countLabel = computed(() => {
     const total = this.items().length;
     const shown = this.filteredItems().length;
-    const word = (n: number) => (n === 1 ? 'item' : 'items');
-    return shown === total ? `${total} ${word(total)}` : `${shown} of ${total} ${word(total)}`;
+    const count = shown === total ? wishCountLabel(total) : `${shown} of ${wishCountLabel(total)}`;
+    const totalPrice = this.current()?.totalPrice ?? 0;
+    return totalPrice > 0 ? `${count} · Total ${formatPrice(totalPrice)}` : count;
   });
 
   protected readonly editingId = signal<string | null>(null);
@@ -61,6 +72,7 @@ export class Items implements OnInit {
   protected readonly url = signal('');
   protected readonly price = signal('');
   protected readonly priority = signal<Priority>('NICE_TO_HAVE');
+  protected readonly formWishlistId = signal<string | null>(null);
   protected readonly nameTouched = signal(false);
   protected readonly submitted = signal(false);
   protected readonly saving = signal(false);
@@ -78,22 +90,95 @@ export class Items implements OnInit {
   });
 
   ngOnInit(): void {
-    this.loadItems();
+    this.loadWishlists(this.route.snapshot.queryParamMap.get('list'));
+  }
+
+  protected loadWishlists(preferId: string | null = null): void {
+    this.loading.set(true);
+    this.loadError.set(null);
+    this.wishlistsService.getWishlists().subscribe({
+      next: (lists) => {
+        this.wishlists.set(lists);
+        const exists = (id: string | null) => id !== null && lists.some((list) => list.id === id);
+        const id = [preferId, this.selectedId()].find(exists) ?? lists[0]?.id ?? null;
+        if (id !== this.selectedId()) {
+          this.selectedId.set(id);
+          this.rememberList(id);
+        }
+        this.loadItems();
+      },
+      error: (err: unknown) => {
+        this.loading.set(false);
+        this.loadError.set(this.describeError(err, 'Could not load your wishlists.'));
+      },
+    });
   }
 
   protected loadItems(): void {
+    const wishlistId = this.selectedId();
+    if (!wishlistId) {
+      this.loading.set(false);
+      return;
+    }
     this.loading.set(true);
     this.loadError.set(null);
-    this.itemsService.getItems(this.sort()).subscribe({
+    this.itemsService.getItems(wishlistId, this.sort()).subscribe({
       next: (items) => {
         this.items.set(items);
         this.loading.set(false);
       },
       error: (err: unknown) => {
         this.loading.set(false);
-        this.loadError.set(this.describeError(err, 'Could not load your items.'));
+        this.loadError.set(this.describeError(err, 'Could not load your wishes.'));
       },
     });
+  }
+
+  protected selectList(id: string): void {
+    if (id === this.selectedId()) {
+      return;
+    }
+    this.selectedId.set(id);
+    this.editNewList.set(false);
+    this.search.set('');
+    this.listMessage.set(null);
+    this.savedMessage.set(null);
+    this.resetForm();
+    this.rememberList(id);
+    this.items.set([]);
+    this.loadItems();
+  }
+
+  protected createList(): void {
+    if (this.creatingList()) {
+      return;
+    }
+    this.creatingList.set(true);
+    this.listMessage.set(null);
+    this.wishlistsService.createWishlist({ title: 'New list' }).subscribe({
+      next: (created) => {
+        this.creatingList.set(false);
+        this.resetForm();
+        this.editNewList.set(true);
+        this.loadWishlists(created.id);
+      },
+      error: (err: unknown) => {
+        this.creatingList.set(false);
+        this.listMessage.set(this.describeError(err, 'Could not create the list.'));
+      },
+    });
+  }
+
+  protected onListSaved(saved: Wishlist): void {
+    this.editNewList.set(false);
+    this.wishlists.update((lists) => lists.map((list) => (list.id === saved.id ? saved : list)));
+  }
+
+  protected onListDeleted(): void {
+    this.editNewList.set(false);
+    this.resetForm();
+    this.selectedId.set(null);
+    this.loadWishlists();
   }
 
   protected setSort(sort: ItemSort): void {
@@ -119,6 +204,7 @@ export class Items implements OnInit {
     this.url.set(item.url ?? '');
     this.price.set(item.price === null ? '' : String(item.price));
     this.priority.set(item.priority);
+    this.formWishlistId.set(item.wishlistId);
     this.nameTouched.set(false);
     this.submitted.set(false);
     this.formError.set(null);
@@ -139,6 +225,7 @@ export class Items implements OnInit {
     }
     const body = this.buildBody();
     const editingId = this.editingId();
+    const moved = editingId !== null && body.wishlistId !== this.selectedId();
     const request: Observable<unknown> = editingId
       ? this.itemsService.updateItem(editingId, body)
       : this.itemsService.createItem(body);
@@ -149,8 +236,15 @@ export class Items implements OnInit {
       next: () => {
         this.saving.set(false);
         this.resetForm();
-        this.savedMessage.set(editingId ? `“${body.name}” was updated.` : `“${body.name}” was added.`);
-        this.loadItems();
+        const target = this.wishlists().find((list) => list.id === body.wishlistId)?.title;
+        this.savedMessage.set(
+          moved
+            ? `“${body.name}” was moved to “${target}”.`
+            : editingId
+              ? `“${body.name}” was updated.`
+              : `“${body.name}” was added.`,
+        );
+        this.loadWishlists();
       },
       error: (err: unknown) => {
         this.saving.set(false);
@@ -160,7 +254,10 @@ export class Items implements OnInit {
         this.formError.set(
           firstFieldError
             ? `${firstFieldError[0]}: ${firstFieldError[1]}`
-            : this.describeError(err, editingId ? 'Could not save the item.' : 'Could not create the item.'),
+            : this.describeError(
+                err,
+                editingId ? 'Could not save the wish.' : 'Could not create the wish.',
+              ),
         );
       },
     });
@@ -176,7 +273,7 @@ export class Items implements OnInit {
         if (this.editingId() === item.id) {
           this.resetForm();
         }
-        this.loadItems();
+        this.loadWishlists();
       },
       error: (err: unknown) => {
         this.reloadIfGone(err);
@@ -187,20 +284,17 @@ export class Items implements OnInit {
 
   private reloadIfGone(err: unknown): void {
     if (err instanceof HttpErrorResponse && err.status === 404) {
-      this.loadItems();
+      this.loadWishlists();
     }
   }
 
-  protected formatPrice(price: number): string {
-    return `${PRICE_FORMAT.format(price)} zł`;
-  }
-
-  protected shopDomain(url: string): string {
-    try {
-      return new URL(url).hostname.replace(/^www\./, '');
-    } catch {
-      return url;
-    }
+  private rememberList(id: string | null): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { list: id },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   private buildBody(): NewItem {
@@ -213,11 +307,12 @@ export class Items implements OnInit {
       url: url || null,
       price: price ? Number(price.replace(',', '.')) : null,
       priority: this.priority(),
+      wishlistId: this.formWishlistId() ?? this.selectedId(),
     };
     if (this.editingId()) {
       return values;
     }
-    const body: NewItem = { name: values.name };
+    const body: NewItem = { name: values.name, wishlistId: this.selectedId() };
     if (values.description) body.description = values.description;
     if (values.url) body.url = values.url;
     if (values.price !== null) body.price = values.price;
@@ -232,6 +327,7 @@ export class Items implements OnInit {
     this.url.set('');
     this.price.set('');
     this.priority.set('NICE_TO_HAVE');
+    this.formWishlistId.set(null);
     this.nameTouched.set(false);
     this.submitted.set(false);
     this.formError.set(null);
@@ -245,7 +341,7 @@ export class Items implements OnInit {
       return 'Your session has expired. Please sign in again.';
     }
     if (err instanceof HttpErrorResponse && err.status === 404) {
-      return 'This item no longer exists. The list was reloaded.';
+      return 'This wish or list no longer exists. The page was reloaded.';
     }
     return `${fallback} Please try again.`;
   }

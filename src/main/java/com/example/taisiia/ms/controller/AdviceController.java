@@ -4,6 +4,7 @@ import com.example.taisiia.ms.domain.dto.ErrorDto;
 import com.example.taisiia.ms.domain.dto.FieldErrorDto;
 import com.example.taisiia.ms.exception.InvalidSortException;
 import com.example.taisiia.ms.exception.ItemNotFoundException;
+import com.example.taisiia.ms.exception.WishlistNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.ResponseEntity;
@@ -40,6 +41,12 @@ public class AdviceController {
 
     @ExceptionHandler(ItemNotFoundException.class)
     public ResponseEntity<ErrorDto> handleItemNotFoundException(ItemNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ErrorDto(ex.getMessage()));
+    }
+
+    @ExceptionHandler(WishlistNotFoundException.class)
+    public ResponseEntity<ErrorDto> handleWishlistNotFoundException(WishlistNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new ErrorDto(ex.getMessage()));
     }

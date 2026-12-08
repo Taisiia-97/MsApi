@@ -1,0 +1,73 @@
+<header class="topbar">
+  <app-logo [onDark]="true" />
+  <a class="own" routerLink="/register">Make your own wishlist</a>
+</header>
+
+<main class="page">
+  @if (notAvailable()) {
+    <div class="empty">
+      <h2>This wishlist is not available</h2>
+      <p>The link may be wrong, or the owner switched it off.</p>
+    </div>
+  } @else if (loadError(); as message) {
+    <div class="alert error" role="alert">
+      {{ message }}
+      <button class="retry" type="button" (click)="load()">Retry</button>
+    </div>
+  } @else if (wishlist(); as list) {
+    @if (occasion()) {
+      <p class="occasion">{{ occasion() }}</p>
+    }
+    <h1>{{ list.title }}</h1>
+    <p class="count">{{ countLabel() }}</p>
+
+    <div class="sorts" role="group" aria-label="Sort wishes">
+      @for (option of sortOptions; track option.value) {
+        <button
+          class="chip"
+          type="button"
+          [class.active]="sort() === option.value"
+          [attr.aria-pressed]="sort() === option.value"
+          (click)="setSort(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+
+    @if (list.items.length === 0) {
+      <div class="empty">
+        <h2>No wishes yet</h2>
+        <p>Check again later.</p>
+      </div>
+    } @else {
+      <ul class="grid">
+        @for (item of list.items; track item.id) {
+          <li class="item">
+            <div class="item-top">
+              <span class="badge" [class.must]="item.priority === 'MUST_HAVE'">
+                {{ item.priority === 'MUST_HAVE' ? 'Must have' : 'Nice to have' }}
+              </span>
+              @if (item.price !== null) {
+                <span class="price">{{ formatPrice(item.price) }}</span>
+              }
+            </div>
+            <h3>{{ item.name }}</h3>
+            @if (item.description) {
+              <p class="description">{{ item.description }}</p>
+            }
+            @if (item.url) {
+              <div class="item-actions">
+                <a class="shop" [href]="item.url" target="_blank" rel="noopener noreferrer">
+                  Open in shop <span class="domain">· {{ shopDomain(item.url) }}</span>
+                </a>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  } @else if (loading()) {
+    <p class="count">Loading…</p>
+  }
+</main>

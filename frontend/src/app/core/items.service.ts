@@ -7,8 +7,9 @@ import { Item, ItemSort, NewItem } from './models';
 export class ItemsService {
   private readonly http = inject(HttpClient);
 
-  getItems(sort: ItemSort = 'priority'): Observable<Item[]> {
-    return this.http.get<Item[]>('/api/items', { params: { sort } });
+  getItems(wishlistId: string | null, sort: ItemSort = 'priority'): Observable<Item[]> {
+    const params: Record<string, string> = wishlistId ? { wishlistId, sort } : { sort };
+    return this.http.get<Item[]>('/api/items', { params });
   }
 
   createItem(item: NewItem): Observable<void> {

@@ -4,8 +4,8 @@ Guidance for Claude Code when working in this repository.
 
 ## Overview
 
-- **Backend**: Spring Boot 3.4 / Java 17 REST API with JWT auth, users and items. Runs on port **3000**.
-- **Frontend**: Angular 22 app in `frontend/` (Sign in, Create account, My items). Runs on port **4200**.
+- **Backend**: Spring Boot 3.4 / Java 17 REST API with JWT auth, users, wishlists and items (wishes). Runs on port **3000**.
+- **Frontend**: Angular 22 app in `frontend/` (Sign in, Create account, My wishlists, and the public friend page `/w/:token`). Runs on port **4200**.
 - Swagger UI: http://localhost:3000/swagger-ui/index.html
 - Seed test user: `user1@gmail.com` (password in `README.md`).
 
@@ -35,16 +35,16 @@ Prettier is configured for the frontend.
 
 Backend package `com.example.taisiia.ms`:
 
-- `controller` – `LoginController`, `RegisterUserController`, `ItemController`; `AdviceController` maps exceptions to `ErrorDto` / `FieldErrorDto`.
-- `service` – business logic (`LoginService`, `UserService`, `ItemService`).
+- `controller` – `LoginController`, `RegisterUserController`, `ItemController`, `WishlistController`, `SharedWishlistController` (public `/shared/{token}`); `AdviceController` maps exceptions to `ErrorDto` / `FieldErrorDto`.
+- `service` – business logic (`LoginService`, `UserService`, `ItemService`, `WishlistService`, `SharedWishlistService`; `CurrentUserService` gives the signed-in user).
 - `repository` – Spring Data JPA repositories.
 - `domain/dao` – JPA entities (`User`, `Item`); `domain/dto` – request/response DTOs.
 - `config` – `SecurityConfig`, `SwaggerConfig`.
 - `securiy` – `JwtAuthorizationFilter`, `UserDetailsServiceImpl`.
 
-Auth: `/login`, `/register` and the Swagger paths are public (`permitAll()` in `SecurityConfig`); every other request needs `Authorization: Bearer <jwt>`. Sessions are stateless, passwords use BCrypt(12), and the HMAC signing key comes from `jwt.secret`.
+Auth: `/login`, `/register`, `/shared/**` and the Swagger paths are public (`permitAll()` in `SecurityConfig`); every other request needs `Authorization: Bearer <jwt>`. Sessions are stateless, passwords use BCrypt(12), and the HMAC signing key comes from `jwt.secret`.
 
-Frontend: standalone components with lazy routes in `frontend/src/app/app.routes.ts` (`sign-in`, `register`, `items`). `core/` holds the auth service, guards, HTTP interceptor and items service. The dev proxy (`frontend/proxy.conf.json`) rewrites `/api/*` to `http://localhost:3000/*`, so the backend needs no CORS config.
+Frontend: standalone components with lazy routes in `frontend/src/app/app.routes.ts` (`sign-in`, `register`, `items`, and `w/:token` without the auth guard). `core/` holds the auth service, guards, HTTP interceptor (adds the JWT to `/api/items` and `/api/wishlists` only) and the items, wishlists and shared services. The dev proxy (`frontend/proxy.conf.json`) rewrites `/api/*` to `http://localhost:3000/*`, so the backend needs no CORS config.
 
 ## Database
 

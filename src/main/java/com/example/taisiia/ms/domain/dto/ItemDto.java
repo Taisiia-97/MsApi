@@ -9,6 +9,7 @@ import java.util.UUID;
 
 public record ItemDto(
         UUID id,
+        UUID wishlistId,
         String name,
         String url,
         BigDecimal price,
@@ -17,7 +18,8 @@ public record ItemDto(
         Instant createdAt
 ) {
     public static ItemDto from(Item item) {
-        return new ItemDto(item.getId(), item.getName(), item.getUrl(), item.getPrice(),
+        var wishlistId = item.getWishlist() != null ? item.getWishlist().getId() : null;
+        return new ItemDto(item.getId(), wishlistId, item.getName(), item.getUrl(), item.getPrice(),
                 item.getPriority(), item.getDescription(), item.getCreatedAt());
     }
 }

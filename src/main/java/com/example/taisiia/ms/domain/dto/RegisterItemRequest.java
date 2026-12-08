@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 public record RegisterItemRequest(
         @NotBlank
@@ -26,5 +27,7 @@ public record RegisterItemRequest(
         @Digits(integer = 8, fraction = 2)
         BigDecimal price,
         @Schema(description = "Defaults to NICE_TO_HAVE when missing.")
-        Priority priority) {
+        Priority priority,
+        @Schema(description = "The wishlist to put the wish in. On create, missing means your first list; on update, a different id moves the wish and missing keeps it where it is.")
+        UUID wishlistId) {
 }
