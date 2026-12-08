@@ -13,6 +13,8 @@ const item = (overrides: Partial<Item> & Pick<Item, 'id' | 'name'>): Item => ({
   price: null,
   priority: 'NICE_TO_HAVE',
   description: null,
+  reserved: false,
+  reservedBy: null,
   createdAt: '2026-12-08T10:00:00Z',
   ...overrides,
 });
@@ -25,6 +27,8 @@ const ITEMS: Item[] = [
     price: 899,
     url: 'https://www.example-electronics.pl/x',
     description: 'Black',
+    reserved: true,
+    reservedBy: 'Anna',
   }),
   item({ id: '2', name: 'My item 2', description: 'Second item', price: 1856.5 }),
   item({ id: '3', name: 'Winter jacket' }),
@@ -35,14 +39,16 @@ const wishlist = (overrides: Partial<Wishlist> & Pick<Wishlist, 'id' | 'title'>)
   eventDate: null,
   shareToken: 'k3x9q2m7a1zp',
   publicLink: true,
+  surpriseMode: false,
   wishCount: 0,
+  reservedCount: 0,
   totalPrice: 0,
   createdAt: '2026-12-08T10:00:00Z',
   ...overrides,
 });
 
 const LISTS: Wishlist[] = [
-  wishlist({ id: 'w1', title: 'My wishlist', wishCount: 3, totalPrice: 2755.5 }),
+  wishlist({ id: 'w1', title: 'My wishlist', wishCount: 3, reservedCount: 1, totalPrice: 2755.5 }),
   wishlist({
     id: 'w2',
     title: 'My 30th birthday',
@@ -120,7 +126,7 @@ describe('Items', () => {
     expect(root.querySelector('.tab.active')?.textContent).toContain('My wishlist');
     expect(root.querySelector('h1')?.textContent).toContain('My wishlist');
     expect(cards()).toEqual(['Headphones', 'My item 2', 'Winter jacket']);
-    expect(root.querySelector('.count')?.textContent).toContain('3 wishes · Total 2755,5 zł');
+    expect(root.querySelector('.count')?.textContent).toContain('3 wishes · 1 reserved · Total 2755,5 zł');
     expect(root.querySelector('.user')?.textContent).toContain('user1@gmail.com');
     expect(root.querySelector('.status')?.textContent).toContain('60 min left');
   });
@@ -424,6 +430,41 @@ describe('Items', () => {
     await fixture.whenStable();
 
     expect(root.querySelector<HTMLInputElement>('input[name=publicLink]')!.checked).toBe(false);
+  });
+
+  it('shows who reserved each wish and how many are reserved', async () => {
+    const { root } = await render();
+    const statuses = Array.from(root.querySelectorAll('.item .reservation')).map((s) =>
+      s.textContent?.trim(),
+    );
+
+    expect(statuses).toEqual(['Reserved by Anna', 'Not reserved yet', 'Not reserved yet']);
+    expect(root.querySelector('.item .reservation')?.classList).toContain('reserved');
+    expect(root.querySelector('.count')?.textContent).toContain('3 wishes · 1 reserved');
+  });
+
+  it('turns on Surprise mode and hides the reservations', async () => {
+    const { fixture, root } = await render();
+    const box = root.querySelector<HTMLInputElement>('input[name=surpriseMode]')!;
+    expect(box.checked).toBe(false);
+
+    box.checked = true;
+    box.dispatchEvent(new Event('change'));
+
+    const update = http.expectOne({ method: 'PUT', url: '/api/wishlists/w1' });
+    expect(update.request.body).toEqual({
+      title: 'My wishlist',
+      occasion: null,
+      eventDate: null,
+      surpriseMode: true,
+    });
+    update.flush({ ...LISTS[0], surpriseMode: true, reservedCount: null });
+    flushItems(ITEMS.map((i) => ({ ...i, reserved: null, reservedBy: null })));
+    await fixture.whenStable();
+
+    expect(root.querySelector<HTMLInputElement>('input[name=surpriseMode]')!.checked).toBe(true);
+    expect(root.querySelector('.item .reservation')).toBeNull();
+    expect(root.querySelector('.count')?.textContent).not.toContain('reserved');
   });
 
   it('makes a new share link after confirmation', async () => {

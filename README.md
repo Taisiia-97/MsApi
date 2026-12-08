@@ -94,14 +94,14 @@ Every user can have several wishlists (for example a birthday and a wedding). Ea
 
 | Method | Path | Result |
 | --- | --- | --- |
-| `GET` | `/wishlists` | 200, the user's lists, oldest first, each with `wishCount` and `totalPrice` |
+| `GET` | `/wishlists` | 200, the user's lists, oldest first, each with `wishCount`, `reservedCount` and `totalPrice` |
 | `POST` | `/wishlists` | 201 with the new list. Validation errors: 400 |
 | `GET` | `/wishlists/{id}` | 200. Not the user's list: 404 |
 | `PUT` | `/wishlists/{id}` | 200 with the updated list. Validation errors: 400; not the user's list: 404 |
 | `DELETE` | `/wishlists/{id}` | 204, deletes the list and its wishes. Not the user's list: 404 |
 | `POST` | `/wishlists/{id}/share-token` | 200 with a new `shareToken`; the old link stops working. Not the user's list: 404 |
 
-`title` is required (up to 255 characters), `occasion` is optional (up to 100), `eventDate` is an ISO date, and `publicLink` says whether anyone with the link can view the list (default `true`; kept as is on PUT when missing).
+`title` is required (up to 255 characters), `occasion` is optional (up to 100), `eventDate` is an ISO date, and `publicLink` says whether anyone with the link can view the list (default `true`; kept as is on PUT when missing). `surpriseMode` hides from the owner which wishes are reserved (default `false`; kept as is on PUT when missing); in Surprise mode `reservedCount` is `null`.
 
 ### Example request (POST and PUT)
 ```json
@@ -109,7 +109,8 @@ Every user can have several wishlists (for example a birthday and a wedding). Ea
   "title": "My 30th birthday",
   "occasion": "Birthday",
   "eventDate": "2027-01-12",
-  "publicLink": true
+  "publicLink": true,
+  "surpriseMode": false
 }
 ```
 
@@ -122,7 +123,9 @@ Every user can have several wishlists (for example a birthday and a wedding). Ea
   "eventDate": "2027-01-12",
   "shareToken": "k3x9q2m7a1zp",
   "publicLink": true,
+  "surpriseMode": false,
   "wishCount": 5,
+  "reservedCount": 2,
   "totalPrice": 1856.50,
   "createdAt": "2026-12-08T10:15:00Z"
 }
@@ -130,7 +133,20 @@ Every user can have several wishlists (for example a birthday and a wedding). Ea
 
 ## Shared wishlists (public)
 
-`GET /shared/{token}?sort=priority|price|newest` needs no token. It returns the list's `title`, `occasion`, `eventDate` and `items` (id, name, url, price, priority, description), never the owner's data. An unknown token, or a list with `publicLink: false`, returns 404. In the app, the link to share is `<site>/w/<shareToken>`.
+`GET /shared/{token}?sort=priority|price|newest` needs no token. It returns the list's `title`, `occasion`, `eventDate` and `items` (id, name, url, price, priority, description, reserved), never the owner's data or who reserved a wish. An unknown token, or a list with `publicLink: false`, returns 404. In the app, the link to share is `<site>/w/<shareToken>`.
+
+## Reservations (public)
+
+Friends reserve a wish on the shared page so nobody buys the same gift twice. They need no account.
+
+| Method | Path | Result |
+| --- | --- | --- |
+| `POST` | `/shared/{token}/items/{itemId}/reservation` | 201 with `{ "cancelCode": "…" }`. Body `{ "name": "Anna" }` (required, up to 100 characters): 400 otherwise. Unknown or closed link, or the wish is not in this list: 404. Already reserved: 409 |
+| `DELETE` | `/shared/{token}/items/{itemId}/reservation` | 204, the wish is free again. Header `X-Cancel-Code` must hold the code from the reservation: 403 otherwise. Unknown link, wish not in the list, or not reserved: 404 |
+
+- The owner sees the name (`reserved`, `reservedBy` on `GET /items`); other friends only see `reserved: true`.
+- The cancel code is returned once; only its SHA-256 hash is stored. The app keeps it in the friend's browser (`localStorage`), so a friend can cancel only from the browser they reserved in.
+- Editing a wish keeps its reservation. With `surpriseMode` on, `reserved` and `reservedBy` are `null` for the owner.
 
 ## Items
 
@@ -165,6 +181,8 @@ All item endpoints need the token as Bearer Authorization (or Authorize in Swagg
   "price": 899.00,
   "priority": "MUST_HAVE",
   "description": "Black, over-ear.",
+  "reserved": true,
+  "reservedBy": "Anna",
   "createdAt": "2026-12-08T10:15:00Z"
 }
 ```

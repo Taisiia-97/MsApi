@@ -37,6 +37,8 @@ public class ItemController {
               "price": 899.00,
               "priority": "MUST_HAVE",
               "description": "Black, over-ear.",
+              "reserved": true,
+              "reservedBy": "Anna",
               "createdAt": "2026-12-08T10:15:00Z"
             }
             """;

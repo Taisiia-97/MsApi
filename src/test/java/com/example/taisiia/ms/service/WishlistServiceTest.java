@@ -17,6 +17,7 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -88,7 +89,7 @@ class WishlistServiceTest {
     @Test
     void shouldCreateWishlistWithItsOwnToken() {
         var result = wishlistService.createWishlist(
-                new WishlistRequest("Wedding", "Wedding", LocalDate.parse("2027-06-20"), null));
+                new WishlistRequest("Wedding", "Wedding", LocalDate.parse("2027-06-20"), null, null));
 
         var captor = ArgumentCaptor.forClass(Wishlist.class);
         verify(wishlistRepository).save(captor.capture());
@@ -96,7 +97,48 @@ class WishlistServiceTest {
         assertThat(result.title()).isEqualTo("Wedding");
         assertThat(result.eventDate()).isEqualTo(LocalDate.parse("2027-06-20"));
         assertThat(result.publicLink()).isTrue();
+        assertThat(result.surpriseMode()).isFalse();
         assertThat(result.shareToken()).matches("[a-z0-9]{12}");
+    }
+
+    @Test
+    void shouldCountReservedWishes() {
+        var wishlist = wishlist("Birthday");
+        var reserved = item("10.00");
+        reserved.setReservedBy("Anna");
+        reserved.setReservedAt(Instant.parse("2026-12-08T10:15:00Z"));
+        when(wishlistRepository.findByUserLoginOrderByCreatedAt(LOGIN)).thenReturn(List.of(wishlist));
+        when(itemRepository.findByWishlist(wishlist)).thenReturn(List.of(reserved, item(null)));
+
+        var result = wishlistService.getWishlists();
+
+        assertThat(result).singleElement().satisfies(list -> {
+            assertThat(list.reservedCount()).isEqualTo(1);
+            assertThat(list.surpriseMode()).isFalse();
+        });
+    }
+
+    @Test
+    void shouldHideTheReservedCountInSurpriseMode() {
+        var wishlist = wishlist("Birthday");
+        when(wishlistRepository.findByIdAndUserLogin(wishlist.getId(), LOGIN)).thenReturn(Optional.of(wishlist));
+
+        var result = wishlistService.updateWishlist(wishlist.getId(), new WishlistRequest("Birthday", null, null, null, true));
+
+        assertThat(result.surpriseMode()).isTrue();
+        assertThat(result.reservedCount()).isNull();
+        assertThat(result.publicLink()).isTrue();
+    }
+
+    @Test
+    void shouldKeepSurpriseModeWhenMissing() {
+        var wishlist = wishlist("Birthday");
+        wishlist.setSurpriseMode(true);
+        when(wishlistRepository.findByIdAndUserLogin(wishlist.getId(), LOGIN)).thenReturn(Optional.of(wishlist));
+
+        var result = wishlistService.updateWishlist(wishlist.getId(), new WishlistRequest("Birthday", null, null, null, null));
+
+        assertThat(result.surpriseMode()).isTrue();
     }
 
     @Test
@@ -106,7 +148,7 @@ class WishlistServiceTest {
         when(wishlistRepository.findByIdAndUserLogin(wishlist.getId(), LOGIN)).thenReturn(Optional.of(wishlist));
 
         var result = wishlistService.updateWishlist(wishlist.getId(),
-                new WishlistRequest("Birthday", "Birthday", LocalDate.parse("2027-01-12"), null));
+                new WishlistRequest("Birthday", "Birthday", LocalDate.parse("2027-01-12"), null, null));
 
         assertThat(result.title()).isEqualTo("Birthday");
         assertThat(result.occasion()).isEqualTo("Birthday");
@@ -118,7 +160,7 @@ class WishlistServiceTest {
         var wishlist = wishlist("Birthday");
         when(wishlistRepository.findByIdAndUserLogin(wishlist.getId(), LOGIN)).thenReturn(Optional.of(wishlist));
 
-        var result = wishlistService.updateWishlist(wishlist.getId(), new WishlistRequest("Birthday", null, null, false));
+        var result = wishlistService.updateWishlist(wishlist.getId(), new WishlistRequest("Birthday", null, null, false, null));
 
         assertThat(result.publicLink()).isFalse();
     }
@@ -128,7 +170,7 @@ class WishlistServiceTest {
         var id = UUID.randomUUID();
         when(wishlistRepository.findByIdAndUserLogin(id, LOGIN)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> wishlistService.updateWishlist(id, new WishlistRequest("X", null, null, null)))
+        assertThatThrownBy(() -> wishlistService.updateWishlist(id, new WishlistRequest("X", null, null, null, null)))
                 .isInstanceOf(WishlistNotFoundException.class)
                 .hasMessage("Wishlist " + id + " not found.");
         assertThatThrownBy(() -> wishlistService.deleteWishlist(id)).isInstanceOf(WishlistNotFoundException.class);

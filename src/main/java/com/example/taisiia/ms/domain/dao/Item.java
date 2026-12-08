@@ -35,4 +35,10 @@ public class Item {
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     Instant createdAt;
+    @Column(name = "reserved_by")
+    String reservedBy;
+    @Column(name = "reserved_at")
+    Instant reservedAt;
+    @Column(name = "reservation_code_hash")
+    String reservationCodeHash;
 }

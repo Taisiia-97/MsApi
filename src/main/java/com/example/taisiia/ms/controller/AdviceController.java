@@ -2,9 +2,12 @@ package com.example.taisiia.ms.controller;
 
 import com.example.taisiia.ms.domain.dto.ErrorDto;
 import com.example.taisiia.ms.domain.dto.FieldErrorDto;
+import com.example.taisiia.ms.exception.AlreadyReservedException;
 import com.example.taisiia.ms.exception.InvalidSortException;
 import com.example.taisiia.ms.exception.ItemNotFoundException;
+import com.example.taisiia.ms.exception.NotReservedException;
 import com.example.taisiia.ms.exception.WishlistNotFoundException;
+import com.example.taisiia.ms.exception.WrongCancelCodeException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.ResponseEntity;
@@ -48,6 +51,24 @@ public class AdviceController {
     @ExceptionHandler(WishlistNotFoundException.class)
     public ResponseEntity<ErrorDto> handleWishlistNotFoundException(WishlistNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ErrorDto(ex.getMessage()));
+    }
+
+    @ExceptionHandler(NotReservedException.class)
+    public ResponseEntity<ErrorDto> handleNotReservedException(NotReservedException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ErrorDto(ex.getMessage()));
+    }
+
+    @ExceptionHandler(AlreadyReservedException.class)
+    public ResponseEntity<ErrorDto> handleAlreadyReservedException(AlreadyReservedException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorDto(ex.getMessage()));
+    }
+
+    @ExceptionHandler(WrongCancelCodeException.class)
+    public ResponseEntity<ErrorDto> handleWrongCancelCodeException(WrongCancelCodeException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(new ErrorDto(ex.getMessage()));
     }
 

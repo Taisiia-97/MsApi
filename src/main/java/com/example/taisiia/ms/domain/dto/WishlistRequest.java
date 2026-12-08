@@ -16,5 +16,7 @@ public record WishlistRequest(
         @Schema(description = "Date of the occasion, ISO format.", example = "2027-01-12")
         LocalDate eventDate,
         @Schema(description = "Whether anyone with the share link can view the list. Defaults to true on create; kept as is on update when missing.")
-        Boolean publicLink) {
+        Boolean publicLink,
+        @Schema(description = "Hide from the owner which wishes are reserved. Defaults to false on create; kept as is on update when missing.")
+        Boolean surpriseMode) {
 }
