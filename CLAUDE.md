@@ -55,7 +55,7 @@ Frontend: standalone components with lazy routes in `frontend/src/app/app.routes
 
 ## Deployment
 
-- Online on free plans: Render static site `giftnest` (Angular, the link to share: https://giftnest.onrender.com), Render web service `msapi-backend` (built from the root `Dockerfile`), Aiven MySQL. Both Render services are defined in `render.yaml` and redeploy on every merge to `master`.
+- Online on free plans: Render static site `giftnest` (Angular, the link to share: https://giftnest-linr.onrender.com), Render web service `msapi-backend` (built from the root `Dockerfile`), Aiven MySQL. Both Render services are defined in `render.yaml` and redeploy on every merge to `master`.
 - The static site rewrites `/api/*` to the backend (same as `proxy.conf.json` locally) and `/*` to `index.html`.
 - `application.yml` reads `PORT`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `SHOW_SQL`; its defaults are the local values. Production secrets live only in Render (`sync: false`), never in the repo.
 - Liquibase SQL is MySQL-specific (`UNHEX`), so the online database must stay MySQL.

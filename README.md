@@ -8,7 +8,7 @@ Database will be filled, you can you use the user for testing with login: user1@
 
 The app runs online on free Render and Aiven services:
 
-- Link: https://giftnest.onrender.com
+- Link: https://giftnest-linr.onrender.com
 - API docs (Swagger): https://msapi-backend.onrender.com/swagger-ui/index.html
 - Test login: `user1@gmail.com` / `Kotekkkkkkkkkk12!`, or create your own account.
 - The backend sleeps after 15 minutes without visits, so the first sign-in can take about a minute. Everything is fast after that.
