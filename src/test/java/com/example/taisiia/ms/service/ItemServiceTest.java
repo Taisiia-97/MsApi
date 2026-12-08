@@ -96,7 +96,6 @@ class ItemServiceTest {
                 new BigDecimal("189.00"), Priority.NICE_TO_HAVE, "Paperback", createdAt));
     }
 
-    // Four wishes, created a day apart: cheapNice (oldest), noPriceMust, expensiveMust, cheapMust (newest).
     private final Item cheapNice = wish("cheapNice", Priority.NICE_TO_HAVE, "159.00", 1);
     private final Item noPriceMust = wish("noPriceMust", Priority.MUST_HAVE, null, 2);
     private final Item expensiveMust = wish("expensiveMust", Priority.MUST_HAVE, "899.00", 3);

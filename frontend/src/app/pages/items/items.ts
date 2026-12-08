@@ -10,7 +10,6 @@ import { Logo } from '../../shared/logo';
 /** Same limit as @Size(max = 65535) on RegisterItemRequest.description. */
 export const DESCRIPTION_MAX_LENGTH = 65535;
 
-/** Same rules as RegisterItemRequest.url and .price. */
 const URL_PATTERN = /^https?:\/\/.+/;
 const PRICE_PATTERN = /^\d{1,8}([.,]\d{1,2})?$/;
 
@@ -56,7 +55,6 @@ export class Items implements OnInit {
     return shown === total ? `${total} ${word(total)}` : `${shown} of ${total} ${word(total)}`;
   });
 
-  // Create / edit form
   protected readonly editingId = signal<string | null>(null);
   protected readonly name = signal('');
   protected readonly description = signal('');
@@ -187,7 +185,6 @@ export class Items implements OnInit {
     });
   }
 
-  /** A 404 means the item was deleted elsewhere: show the current list. */
   private reloadIfGone(err: unknown): void {
     if (err instanceof HttpErrorResponse && err.status === 404) {
       this.loadItems();
@@ -206,7 +203,6 @@ export class Items implements OnInit {
     }
   }
 
-  /** Create omits empty fields; edit sends every field so cleared values are removed. */
   private buildBody(): NewItem {
     const description = this.description().trim();
     const url = this.url().trim();

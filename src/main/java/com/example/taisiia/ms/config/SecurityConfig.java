@@ -41,7 +41,6 @@ public class SecurityConfig {
                                 , "/swagger-ui.html"
                                 , "/swagger-ui/**"
                                 , "/v3/api-docs/**"
-                                // Spring forwards unhandled errors here; without this a 500 would turn into a 401.
                                 , "/error").permitAll()
                         .anyRequest().authenticated())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

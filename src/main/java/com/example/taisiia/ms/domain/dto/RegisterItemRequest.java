@@ -10,9 +10,6 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
-/**
- * Body of POST /items and PUT /items/{id}. Only the name is required.
- */
 public record RegisterItemRequest(
         @NotBlank
         @Size(max = 255)
