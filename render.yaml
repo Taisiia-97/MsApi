@@ -1,0 +1,42 @@
+# Render Blueprint: creates both services from this repository (New -> Blueprint on render.com).
+# Secrets (sync: false) are entered in Render when the Blueprint is created and never stored in git.
+services:
+  - type: web
+    name: msapi-backend
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /v3/api-docs
+    autoDeploy: true
+    envVars:
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: SHOW_SQL
+        value: "false"
+
+  - type: web
+    name: msapi-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist/frontend/browser
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+    routes:
+      # Same job as proxy.conf.json in development: /api/* goes to the backend without the /api prefix.
+      - type: rewrite
+        source: /api/*
+        destination: https://msapi-backend.onrender.com/*
+      # Angular routes such as /items work on refresh.
+      - type: rewrite
+        source: /*
+        destination: /index.html
