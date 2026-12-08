@@ -49,4 +49,14 @@
         </sql>
     </changeSet>
 
+    <changeSet id="6" author="t.yelisieieva">
+        <sql>
+            ALTER TABLE items
+            ADD COLUMN url VARCHAR(2048) NULL,
+            ADD COLUMN price DECIMAL(10,2) NULL,
+            ADD COLUMN priority VARCHAR(20) NOT NULL DEFAULT 'NICE_TO_HAVE',
+            ADD COLUMN created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP;
+        </sql>
+    </changeSet>
+
 </databaseChangeLog>

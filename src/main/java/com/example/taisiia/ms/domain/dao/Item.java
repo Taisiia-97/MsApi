@@ -5,7 +5,10 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
 
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -23,4 +26,11 @@ public class Item {
     String name;
     @Column(columnDefinition = "BLOB")
     String description;
+    String url;
+    BigDecimal price;
+    @Enumerated(EnumType.STRING)
+    Priority priority;
+    @CreationTimestamp
+    @Column(name = "created_at", updatable = false)
+    Instant createdAt;
 }

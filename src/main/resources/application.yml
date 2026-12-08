@@ -2,7 +2,7 @@ server:
   port: ${PORT:3000}
 spring:
   datasource:
-    url: ${DB_URL:jdbc:mysql://localhost:3306/ms?createDatabaseIfNotExist=true&serverTimezone=UTC}
+    url: ${DB_URL:jdbc:mysql://localhost:3306/ms?createDatabaseIfNotExist=true&serverTimezone=UTC&forceConnectionTimeZoneToSession=true}
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD:15111997Taechka}
   jpa:

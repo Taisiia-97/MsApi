@@ -88,24 +88,39 @@ The front-end follows this design. The full design is also available as a PDF: [
   "token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyMjlAZ21haWwuY29tIiwiaWF0IjoxNzQxNDc2NzM2LCJleHAiOjE3NDE0ODAzMzZ9.6zb3F1e-kCmxWyIzYLVGBGA99hCfuv6r6mT1fJS7ZTg"
 }
 ```
-## Create a new item http://localhost:3000/items using POST method and use token for Bearer Authorization or add Authorize in swagger and put your token
- ## Example request:
-  ```json
+## Items
+
+All item endpoints need the token as Bearer Authorization (or Authorize in Swagger). Only `name` is required. `description` is the note for friends, `url` must start with `http://` or `https://`, `price` is in zł (0 or more, up to 2 decimals), and `priority` is `MUST_HAVE` or `NICE_TO_HAVE` (default).
+
+| Method | Path | Result |
+| --- | --- | --- |
+| `GET` | `/items?sort=priority\|price\|newest` | 200, the user's items. `priority` (default): Must have first, then newest; `price`: low to high, no price last; `newest`: newest first. Unknown sort: 400 |
+| `POST` | `/items` | 204. Validation errors: 400 |
+| `PUT` | `/items/{id}` | 200 with the updated item. Validation errors: 400; not the user's item: 404 |
+| `DELETE` | `/items/{id}` | 204. Not the user's item: 404 |
+
+### Example request (POST and PUT)
+```json
 {
-  "name": "My item",
-  "description": "My item description"
+  "name": "Noise-cancelling headphones",
+  "url": "https://example-electronics.pl/headphones-x",
+  "price": 899.00,
+  "priority": "MUST_HAVE",
+  "description": "Black, over-ear."
 }
 ```
-## Get all items for user http://localhost:3000/items using GET method and use token for Bearer Authorization or add Authorize in swagger and put your token
-## Example response:
-  ```json
-[
-  {
-    "id": "3ee09787-29ea-4adf-8570-28f1999fb17f",
-    "name": "My item",
-    "description": "My item description"
-  }
-]
+
+### Example response (GET returns a list of these, PUT returns one)
+```json
+{
+  "id": "3ee09787-29ea-4adf-8570-28f1999fb17f",
+  "name": "Noise-cancelling headphones",
+  "url": "https://example-electronics.pl/headphones-x",
+  "price": 899.00,
+  "priority": "MUST_HAVE",
+  "description": "Black, over-ear.",
+  "createdAt": "2026-12-08T10:15:00Z"
+}
 ```
 
 
