@@ -1,0 +1,95 @@
+.panel {
+  padding: 22px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+}
+
+h2 {
+  margin-bottom: 14px;
+  font-size: 20px;
+}
+
+.link-row {
+  display: flex;
+  gap: 8px;
+
+  .input {
+    min-width: 0;
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+}
+
+.copy {
+  padding: 0 18px;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: var(--primary);
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--primary-hover);
+  }
+}
+
+.text-btn {
+  margin: 6px 0 14px;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--link);
+  background: none;
+  border: none;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    text-decoration: underline;
+  }
+}
+
+.switch {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+
+  input {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: var(--primary);
+  }
+}
+
+.switch + .switch {
+  margin-top: 12px;
+}
+
+.hint {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.preview {
+  display: block;
+  margin-top: 18px;
+  padding: 11px 16px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text);
+  text-decoration: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+
+  &:hover {
+    background: var(--bg);
+  }
+}

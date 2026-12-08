@@ -1,0 +1,118 @@
+<form (submit)="submit($event)" novalidate>
+  @if (error(); as message) {
+    <p class="alert error" role="alert">{{ message }}</p>
+  }
+  @if (success(); as message) {
+    <p class="alert success" role="status">{{ message }}</p>
+  }
+
+  <label class="field">
+    <span class="label">Gift name <span class="required" aria-hidden="true">*</span></span>
+    <input
+      class="input"
+      [class.invalid]="nameTouched() && nameMissing()"
+      type="text"
+      name="name"
+      required
+      maxlength="255"
+      placeholder="e.g. Wireless headphones"
+      [value]="name()"
+      (input)="setField('name', $any($event.target).value)"
+      (blur)="nameTouched.set(true)"
+    />
+    @if (nameTouched() && nameMissing()) {
+      <span class="field-error">Name is required.</span>
+    }
+  </label>
+
+  <label class="field">
+    <span class="label">Link to the shop</span>
+    <input
+      class="input"
+      [class.invalid]="submitted() && urlInvalid()"
+      type="url"
+      name="url"
+      maxlength="2048"
+      placeholder="https://"
+      [value]="url()"
+      (input)="setField('url', $any($event.target).value)"
+    />
+    @if (submitted() && urlInvalid()) {
+      <span class="field-error">The link must start with http:// or https://.</span>
+    }
+  </label>
+
+  <div class="row">
+    <label class="field">
+      <span class="label">Price (zł)</span>
+      <input
+        class="input"
+        [class.invalid]="submitted() && priceInvalid()"
+        type="text"
+        inputmode="decimal"
+        name="price"
+        placeholder="0.00"
+        [value]="price()"
+        (input)="setField('price', $any($event.target).value)"
+      />
+      @if (submitted() && priceInvalid()) {
+        <span class="field-error">Use a number like 159 or 89.99.</span>
+      }
+    </label>
+
+    <label class="field">
+      <span class="label">Priority</span>
+      <select
+        class="input"
+        name="priority"
+        [value]="priority()"
+        (change)="setPriority($any($event.target).value)"
+      >
+        <option value="NICE_TO_HAVE">Nice to have</option>
+        <option value="MUST_HAVE">Must have</option>
+      </select>
+    </label>
+  </div>
+
+  @if (editing()) {
+    <label class="field">
+      <span class="label">List</span>
+      <select
+        class="input"
+        name="wishlistId"
+        [value]="formWishlistId()"
+        (change)="formWishlistId.set($any($event.target).value)"
+      >
+        @for (list of lists(); track list.id) {
+          <option [value]="list.id" [selected]="list.id === formWishlistId()">
+            {{ list.title }}
+          </option>
+        }
+      </select>
+    </label>
+  }
+
+  <label class="field">
+    <span class="label">Note for friends <span class="hint">(size, colour, model)</span></span>
+    <textarea
+      class="input"
+      name="description"
+      [attr.maxlength]="descriptionMaxLength"
+      [value]="description()"
+      (input)="setField('description', $any($event.target).value)"
+    ></textarea>
+  </label>
+
+  <div class="actions">
+    <button class="btn" type="submit" [disabled]="saving()">
+      @if (editing()) {
+        {{ saving() ? 'Saving…' : 'Save changes' }}
+      } @else {
+        {{ saving() ? 'Adding…' : 'Add to list' }}
+      }
+    </button>
+    @if (editing()) {
+      <button class="btn secondary" type="button" (click)="cancel.emit()">Cancel</button>
+    }
+  </div>
+</form>

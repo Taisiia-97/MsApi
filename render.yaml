@@ -22,7 +22,7 @@ services:
         value: "false"
 
   - type: web
-    name: msapi-frontend
+    name: giftnest
     runtime: static
     rootDir: frontend
     buildCommand: npm ci && npm run build

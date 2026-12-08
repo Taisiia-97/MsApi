@@ -1,0 +1,42 @@
+<section class="panel" aria-labelledby="share-title">
+  <h2 id="share-title">Share with friends</h2>
+
+  @if (error(); as message) {
+    <p class="alert error" role="alert">{{ message }}</p>
+  }
+
+  <div class="link-row">
+    <input class="input" type="text" readonly aria-label="Share link" [value]="shareLink()" />
+    <button class="copy" type="button" (click)="copy()">{{ copied() ? 'Copied' : 'Copy' }}</button>
+  </div>
+  <button class="text-btn" type="button" (click)="newLink()" [disabled]="busy()">New link</button>
+
+  <label class="switch">
+    <input
+      type="checkbox"
+      name="publicLink"
+      [checked]="wishlist().publicLink"
+      [disabled]="busy()"
+      (change)="setPublic($any($event.target).checked)"
+    />
+    <span>
+      Anyone with the link can view
+      <span class="hint">Friends open it without an account.</span>
+    </span>
+  </label>
+  <label class="switch">
+    <input
+      type="checkbox"
+      name="surpriseMode"
+      [checked]="wishlist().surpriseMode"
+      [disabled]="busy()"
+      (change)="setSurprise($any($event.target).checked)"
+    />
+    <span>
+      Surprise mode
+      <span class="hint">Hide which gifts are reserved, so nothing is spoiled.</span>
+    </span>
+  </label>
+
+  <a class="preview" [href]="sharePath()" target="_blank" rel="noopener">Preview the shared page</a>
+</section>

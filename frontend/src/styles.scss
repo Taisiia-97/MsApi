@@ -1,4 +1,4 @@
-// Design tokens taken from "MS API · Frontend design".
+// Design tokens taken from the MS Wishlist design draft (now GiftNest).
 :root {
   --bg: #f3f4f8;
   --surface: #ffffff;
@@ -163,7 +163,7 @@ textarea.input {
   white-space: nowrap;
 }
 
-// ---- Page top bar, wish cards and sort chips: owner and friend pages ----
+// ---- Page top bar, card grid and sort chips: owner and friend pages ----
 .topbar {
   display: flex;
   align-items: center;
@@ -197,98 +197,6 @@ textarea.input {
   list-style: none;
 }
 
-.item {
-  min-height: 116px;
-  padding: 20px;
-  background: var(--surface);
-  border: 1px solid var(--border-soft);
-  border-radius: 14px;
-
-  h3 {
-    font-family: var(--font-body);
-    font-size: 17px;
-    font-weight: 600;
-    margin-bottom: 8px;
-    overflow-wrap: anywhere;
-  }
-}
-
-.description {
-  margin: 0;
-  font-size: 15px;
-  color: var(--text);
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-
-  &.none {
-    color: var(--muted);
-  }
-}
-
-.item {
-  display: flex;
-  flex-direction: column;
-
-  &.editing {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(59, 91, 219, 0.15);
-  }
-}
-
-.item-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.badge {
-  padding: 3px 8px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
-  background: var(--bg);
-  border-radius: 6px;
-
-  &.must {
-    color: var(--danger);
-    background: var(--danger-bg);
-  }
-}
-
-.price {
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.item-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 14px;
-}
-
-.shop {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--link);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-
-  .domain {
-    font-weight: 400;
-    color: var(--muted);
-  }
-}
 
 .spacer {
   flex: 1;

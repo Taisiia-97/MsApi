@@ -126,7 +126,11 @@ describe('Items', () => {
     expect(root.querySelector('.tab.active')?.textContent).toContain('My wishlist');
     expect(root.querySelector('h1')?.textContent).toContain('My wishlist');
     expect(cards()).toEqual(['Headphones', 'My item 2', 'Winter jacket']);
-    expect(root.querySelector('.count')?.textContent).toContain('3 wishes · 1 reserved · Total 2755,5 zł');
+    expect(root.querySelector('.count')?.textContent).toContain('3 wishes · 1 reserved by friends');
+    expect(root.querySelector('.total')?.textContent).toContain('Total 2755,5 zł');
+    expect(root.querySelector<HTMLAnchorElement>('.view[href]')?.getAttribute('href')).toBe(
+      '/w/k3x9q2m7a1zp',
+    );
     expect(root.querySelector('.user')?.textContent).toContain('user1@gmail.com');
     expect(root.querySelector('.status')?.textContent).toContain('60 min left');
   });
@@ -249,16 +253,17 @@ describe('Items', () => {
     expect(errors.join(' ')).toContain('159');
   });
 
-  it('edits a wish with PUT and sends every field', async () => {
-    const { fixture, root, type, submit } = await render();
+  it('edits a wish in the dialog with PUT and sends every field', async () => {
+    const { fixture, root, type } = await render();
     root.querySelector<HTMLButtonElement>('[aria-label="Edit Headphones"]')!.click();
     await fixture.whenStable();
 
-    expect(root.querySelector('aside h2')?.textContent).toContain('Edit wish');
-    expect(root.querySelector<HTMLInputElement>('input[name=price]')!.value).toBe('899');
-    await type('input[name=price]', '799');
-    await type('input[name=url]', '');
-    submit();
+    expect(root.querySelector('dialog h2')?.textContent).toContain('Edit wish');
+    expect(root.querySelector<HTMLDialogElement>('dialog')!.open).toBe(true);
+    expect(root.querySelector<HTMLInputElement>('dialog input[name=price]')!.value).toBe('899');
+    await type('dialog input[name=price]', '799');
+    await type('dialog input[name=url]', '');
+    root.querySelector('dialog form')!.dispatchEvent(new Event('submit'));
 
     const update = http.expectOne({ method: 'PUT', url: '/api/items/1' });
     expect(update.request.body).toEqual({
@@ -274,20 +279,35 @@ describe('Items', () => {
     flushItems();
     await fixture.whenStable();
 
-    expect(root.querySelector('aside [role=status]')?.textContent).toContain('was updated');
-    expect(root.querySelector('aside h2')?.textContent).toContain('Add a wish');
+    expect(root.querySelector('.page-notice')?.textContent).toContain('was updated');
+    expect(root.querySelector<HTMLDialogElement>('dialog')!.open).toBe(false);
+    expect(root.querySelector('dialog form')).toBeNull();
+  });
+
+  it('closes the edit dialog on Cancel without saving', async () => {
+    const { fixture, root } = await render();
+    root.querySelector<HTMLButtonElement>('[aria-label="Edit Headphones"]')!.click();
+    await fixture.whenStable();
+
+    Array.from(root.querySelectorAll<HTMLButtonElement>('dialog button'))
+      .find((b) => b.textContent?.includes('Cancel'))!
+      .click();
+    await fixture.whenStable();
+
+    http.expectNone({ method: 'PUT' });
+    expect(root.querySelector('dialog form')).toBeNull();
   });
 
   it('moves a wish to another list', async () => {
-    const { fixture, root, submit } = await render();
+    const { fixture, root } = await render();
     root.querySelector<HTMLButtonElement>('[aria-label="Edit Winter jacket"]')!.click();
     await fixture.whenStable();
-    const select = root.querySelector<HTMLSelectElement>('select[name=wishlistId]')!;
+    const select = root.querySelector<HTMLSelectElement>('dialog select[name=wishlistId]')!;
     expect(select.value).toBe('w1');
     select.value = 'w2';
     select.dispatchEvent(new Event('change'));
     await fixture.whenStable();
-    submit();
+    root.querySelector('dialog form')!.dispatchEvent(new Event('submit'));
 
     const update = http.expectOne({ method: 'PUT', url: '/api/items/3' });
     expect(update.request.body.wishlistId).toBe('w2');
@@ -296,7 +316,7 @@ describe('Items', () => {
     flushItems(ITEMS.slice(0, 2));
     await fixture.whenStable();
 
-    expect(root.querySelector('aside [role=status]')?.textContent).toContain(
+    expect(root.querySelector('.page-notice')?.textContent).toContain(
       'was moved to “My 30th birthday”',
     );
     expect(root.querySelectorAll('.item')).toHaveLength(2);
@@ -353,7 +373,6 @@ describe('Items', () => {
       title: 'Wedding',
       occasion: 'Wedding',
       eventDate: '2027-06-20',
-      publicLink: true,
     });
     update.flush({ ...created, title: 'Wedding', occasion: 'Wedding', eventDate: '2027-06-20' });
     await fixture.whenStable();
@@ -440,7 +459,7 @@ describe('Items', () => {
 
     expect(statuses).toEqual(['Reserved by Anna', 'Not reserved yet', 'Not reserved yet']);
     expect(root.querySelector('.item .reservation')?.classList).toContain('reserved');
-    expect(root.querySelector('.count')?.textContent).toContain('3 wishes · 1 reserved');
+    expect(root.querySelector('.count')?.textContent).toContain('3 wishes · 1 reserved by friends');
   });
 
   it('turns on Surprise mode and hides the reservations', async () => {

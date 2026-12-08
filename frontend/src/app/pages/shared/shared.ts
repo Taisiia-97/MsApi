@@ -1,24 +1,19 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import {
-  formatPrice,
-  occasionLine,
-  shopDomain,
-  SORT_OPTIONS,
-  wishCountLabel,
-} from '../../core/format';
+import { occasionLine, SORT_OPTIONS, wishCountLabel } from '../../core/format';
 import { isServerUnreachable } from '../../core/http-errors';
 import { ItemSort, SharedItem, SharedWishlist } from '../../core/models';
 import { loadMyReservations, MyReservations, saveMyReservations } from '../../core/my-reservations';
 import { SharedService } from '../../core/shared.service';
 import { Logo } from '../../shared/logo';
+import { WishCard } from '../../shared/wish-card/wish-card';
 
 const NAME_MAX = 100;
 
 @Component({
   selector: 'app-shared',
-  imports: [Logo, RouterLink],
+  imports: [Logo, RouterLink, WishCard],
   templateUrl: './shared.html',
   styleUrl: './shared.scss',
 })
@@ -27,8 +22,6 @@ export class Shared implements OnInit {
   private readonly sharedService = inject(SharedService);
 
   protected readonly sortOptions = SORT_OPTIONS;
-  protected readonly formatPrice = formatPrice;
-  protected readonly shopDomain = shopDomain;
   protected readonly nameMax = NAME_MAX;
 
   protected readonly wishlist = signal<SharedWishlist | null>(null);

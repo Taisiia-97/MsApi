@@ -44,7 +44,7 @@ Backend package `com.example.taisiia.ms`:
 
 Auth: `/login`, `/register`, `/shared/**` and the Swagger paths are public (`permitAll()` in `SecurityConfig`); every other request needs `Authorization: Bearer <jwt>`. Sessions are stateless, passwords use BCrypt(12), and the HMAC signing key comes from `jwt.secret`.
 
-Frontend: standalone components with lazy routes in `frontend/src/app/app.routes.ts` (`sign-in`, `register`, `items`, and `w/:token` without the auth guard). `core/` holds the auth service, guards, HTTP interceptor (adds the JWT to `/api/items` and `/api/wishlists` only) and the items, wishlists and shared services; `my-reservations.ts` keeps friends' cancel codes in `localStorage`. The dev proxy (`frontend/proxy.conf.json`) rewrites `/api/*` to `http://localhost:3000/*`, so the backend needs no CORS config.
+Frontend: standalone components with lazy routes in `frontend/src/app/app.routes.ts` (`sign-in`, `register`, `items`, and `w/:token` without the auth guard). `core/` holds the auth service, guards, HTTP interceptor (adds the JWT to `/api/items` and `/api/wishlists` only) and the items, wishlists and shared services; `my-reservations.ts` keeps friends' cancel codes in `localStorage`. `shared/` has the GiftNest `logo` and `wish-card` (used by the owner and friend pages, which project their status line and buttons into it); `pages/items/` has `list-details` (list header), `share-panel` and `wish-form` (Add card and edit dialog). The dev proxy (`frontend/proxy.conf.json`) rewrites `/api/*` to `http://localhost:3000/*`, so the backend needs no CORS config.
 
 ## Database
 
@@ -55,7 +55,7 @@ Frontend: standalone components with lazy routes in `frontend/src/app/app.routes
 
 ## Deployment
 
-- Online on free plans: Render static site `msapi-frontend` (Angular, the link to share), Render web service `msapi-backend` (built from the root `Dockerfile`), Aiven MySQL. Both Render services are defined in `render.yaml` and redeploy on every merge to `master`.
+- Online on free plans: Render static site `giftnest` (Angular, the link to share: https://giftnest.onrender.com), Render web service `msapi-backend` (built from the root `Dockerfile`), Aiven MySQL. Both Render services are defined in `render.yaml` and redeploy on every merge to `master`.
 - The static site rewrites `/api/*` to the backend (same as `proxy.conf.json` locally) and `/*` to `index.html`.
 - `application.yml` reads `PORT`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `SHOW_SQL`; its defaults are the local values. Production secrets live only in Render (`sync: false`), never in the repo.
 - Liquibase SQL is MySQL-specific (`UNHEX`), so the online database must stay MySQL.

@@ -48,73 +48,65 @@
       <ul class="grid">
         @for (item of list.items; track item.id) {
           <li class="item">
-            <div class="item-top">
-              <span class="badge" [class.must]="item.priority === 'MUST_HAVE'">
-                {{ item.priority === 'MUST_HAVE' ? 'Must have' : 'Nice to have' }}
-              </span>
-              @if (item.price !== null) {
-                <span class="price">{{ formatPrice(item.price) }}</span>
-              }
-            </div>
-            <h3>{{ item.name }}</h3>
-            @if (item.description) {
-              <p class="description">{{ item.description }}</p>
-            }
-            <div class="item-actions">
-              @if (item.url) {
-                <a class="shop" [href]="item.url" target="_blank" rel="noopener noreferrer">
-                  Open in shop <span class="domain">· {{ shopDomain(item.url) }}</span>
-                </a>
-              }
-              <span class="spacer"></span>
+            <app-wish-card [wish]="item">
               @if (isMine(item)) {
-                <span class="status mine"><span class="dot"></span>Reserved by you</span>
-              } @else if (item.reserved) {
-                <button class="icon-btn" type="button" disabled>Already reserved</button>
-              } @else if (reservingId() !== item.id) {
-                <button class="icon-btn reserve" type="button" (click)="startReserve(item.id)">
+                <p status class="status mine"><span class="dot"></span>Reserved by you</p>
+              }
+              @if (item.reserved && !isMine(item)) {
+                <button actions class="icon-btn" type="button" disabled>Already reserved</button>
+              } @else if (!item.reserved && reservingId() !== item.id) {
+                <button
+                  actions
+                  class="icon-btn reserve"
+                  type="button"
+                  (click)="startReserve(item.id)"
+                >
                   Reserve
                 </button>
               }
-            </div>
-            @if (isMine(item)) {
-              <button
-                class="link-btn"
-                type="button"
-                [disabled]="busyId() === item.id"
-                (click)="cancelReservation(item)"
-              >
-                Cancel reservation
-              </button>
-            }
-            @if (notice()?.itemId === item.id) {
-              <p class="notice" role="status">{{ notice()?.text }}</p>
-            }
-            @if (reservingId() === item.id) {
-              <form class="reserve-form" (submit)="reserve($event, item)" novalidate>
-                <label class="label" [for]="'name-' + item.id">Your name</label>
-                <p class="hint">Only the owner sees it. Other friends just see "Reserved".</p>
-                <input
-                  class="input"
-                  [class.invalid]="nameError()"
-                  [id]="'name-' + item.id"
-                  name="name"
-                  autocomplete="name"
-                  [maxLength]="nameMax"
-                  [value]="reserveName()"
-                  (input)="onNameInput($event)"
-                />
-                @if (nameError(); as message) {
-                  <p class="field-error">{{ message }}</p>
-                }
-                <div class="form-actions">
-                  <button class="icon-btn reserve" type="submit" [disabled]="busyId() === item.id">
-                    Reserve
-                  </button>
-                  <button class="icon-btn" type="button" (click)="closeReserve()">Cancel</button>
-                </div>
-              </form>
-            }
+              @if (isMine(item)) {
+                <button
+                  class="link-btn"
+                  type="button"
+                  [disabled]="busyId() === item.id"
+                  (click)="cancelReservation(item)"
+                >
+                  Cancel reservation
+                </button>
+              }
+              @if (notice()?.itemId === item.id) {
+                <p class="notice" role="status">{{ notice()?.text }}</p>
+              }
+              @if (reservingId() === item.id) {
+                <form class="reserve-form" (submit)="reserve($event, item)" novalidate>
+                  <label class="label" [for]="'name-' + item.id">Your name</label>
+                  <p class="hint">Only the owner sees it. Other friends just see "Reserved".</p>
+                  <input
+                    class="input"
+                    [class.invalid]="nameError()"
+                    [id]="'name-' + item.id"
+                    name="name"
+                    autocomplete="name"
+                    [maxLength]="nameMax"
+                    [value]="reserveName()"
+                    (input)="onNameInput($event)"
+                  />
+                  @if (nameError(); as message) {
+                    <p class="field-error">{{ message }}</p>
+                  }
+                  <div class="form-actions">
+                    <button
+                      class="icon-btn reserve"
+                      type="submit"
+                      [disabled]="busyId() === item.id"
+                    >
+                      Reserve
+                    </button>
+                    <button class="icon-btn" type="button" (click)="closeReserve()">Cancel</button>
+                  </div>
+                </form>
+              }
+            </app-wish-card>
           </li>
         }
       </ul>
