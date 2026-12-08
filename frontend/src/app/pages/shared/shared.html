@@ -21,6 +21,10 @@
     <h1>{{ list.title }}</h1>
     <p class="count">{{ countLabel() }}</p>
 
+    @if (actionError(); as message) {
+      <div class="alert error" role="alert">{{ message }}</div>
+    }
+
     <div class="sorts" role="group" aria-label="Sort wishes">
       @for (option of sortOptions; track option.value) {
         <button
@@ -56,12 +60,60 @@
             @if (item.description) {
               <p class="description">{{ item.description }}</p>
             }
-            @if (item.url) {
-              <div class="item-actions">
+            <div class="item-actions">
+              @if (item.url) {
                 <a class="shop" [href]="item.url" target="_blank" rel="noopener noreferrer">
                   Open in shop <span class="domain">· {{ shopDomain(item.url) }}</span>
                 </a>
-              </div>
+              }
+              <span class="spacer"></span>
+              @if (isMine(item)) {
+                <span class="status mine"><span class="dot"></span>Reserved by you</span>
+              } @else if (item.reserved) {
+                <button class="icon-btn" type="button" disabled>Already reserved</button>
+              } @else if (reservingId() !== item.id) {
+                <button class="icon-btn reserve" type="button" (click)="startReserve(item.id)">
+                  Reserve
+                </button>
+              }
+            </div>
+            @if (isMine(item)) {
+              <button
+                class="link-btn"
+                type="button"
+                [disabled]="busyId() === item.id"
+                (click)="cancelReservation(item)"
+              >
+                Cancel reservation
+              </button>
+            }
+            @if (notice()?.itemId === item.id) {
+              <p class="notice" role="status">{{ notice()?.text }}</p>
+            }
+            @if (reservingId() === item.id) {
+              <form class="reserve-form" (submit)="reserve($event, item)" novalidate>
+                <label class="label" [for]="'name-' + item.id">Your name</label>
+                <p class="hint">Only the owner sees it. Other friends just see "Reserved".</p>
+                <input
+                  class="input"
+                  [class.invalid]="nameError()"
+                  [id]="'name-' + item.id"
+                  name="name"
+                  autocomplete="name"
+                  [maxLength]="nameMax"
+                  [value]="reserveName()"
+                  (input)="onNameInput($event)"
+                />
+                @if (nameError(); as message) {
+                  <p class="field-error">{{ message }}</p>
+                }
+                <div class="form-actions">
+                  <button class="icon-btn reserve" type="submit" [disabled]="busyId() === item.id">
+                    Reserve
+                  </button>
+                  <button class="icon-btn" type="button" (click)="closeReserve()">Cancel</button>
+                </div>
+              </form>
             }
           </li>
         }

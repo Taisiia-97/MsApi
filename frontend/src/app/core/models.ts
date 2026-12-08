@@ -10,6 +10,10 @@ export interface Item {
   price: number | null;
   priority: Priority;
   description: string | null;
+  /** Null when the list is in Surprise mode. */
+  reserved: boolean | null;
+  /** The friend's name; null when free or in Surprise mode. */
+  reservedBy: string | null;
   createdAt: string;
 }
 
@@ -29,7 +33,10 @@ export interface Wishlist {
   eventDate: string | null;
   shareToken: string;
   publicLink: boolean;
+  surpriseMode: boolean;
   wishCount: number;
+  /** Null in Surprise mode. */
+  reservedCount: number | null;
   totalPrice: number;
   createdAt: string;
 }
@@ -39,6 +46,7 @@ export interface WishlistRequest {
   occasion?: string | null;
   eventDate?: string | null;
   publicLink?: boolean;
+  surpriseMode?: boolean;
 }
 
 export interface SharedItem {
@@ -48,6 +56,11 @@ export interface SharedItem {
   price: number | null;
   priority: Priority;
   description: string | null;
+  reserved: boolean;
+}
+
+export interface Reservation {
+  cancelCode: string;
 }
 
 export interface SharedWishlist {

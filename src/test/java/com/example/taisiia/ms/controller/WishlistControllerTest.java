@@ -54,7 +54,7 @@ class WishlistControllerTest {
 
     private final UUID id = UUID.randomUUID();
     private final WishlistDto birthday = new WishlistDto(id, "My 30th birthday", "Birthday", LocalDate.parse("2027-01-12"),
-            "k3x9q2m7a1zp", true, 5, new BigDecimal("1856.50"), Instant.parse("2026-12-08T10:15:00Z"));
+            "k3x9q2m7a1zp", true, false, 5, 2, new BigDecimal("1856.50"), Instant.parse("2026-12-08T10:15:00Z"));
 
     @BeforeEach
     void signIn() {
@@ -86,7 +86,7 @@ class WishlistControllerTest {
 
     @Test
     void shouldCreateWishlist() throws Exception {
-        var request = new WishlistRequest("My 30th birthday", "Birthday", LocalDate.parse("2027-01-12"), null);
+        var request = new WishlistRequest("My 30th birthday", "Birthday", LocalDate.parse("2027-01-12"), null, null);
         when(wishlistService.createWishlist(request)).thenReturn(birthday);
 
         mockMvc.perform(post("/wishlists")
@@ -128,7 +128,7 @@ class WishlistControllerTest {
 
     @Test
     void shouldUpdateWishlist() throws Exception {
-        var request = new WishlistRequest("My 30th birthday", "Birthday", LocalDate.parse("2027-01-12"), false);
+        var request = new WishlistRequest("My 30th birthday", "Birthday", LocalDate.parse("2027-01-12"), false, null);
         when(wishlistService.updateWishlist(id, request)).thenReturn(birthday);
 
         mockMvc.perform(put("/wishlists/{id}", id)

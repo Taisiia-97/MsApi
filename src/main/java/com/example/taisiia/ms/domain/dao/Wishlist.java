@@ -31,6 +31,8 @@ public class Wishlist {
     String shareToken;
     @Column(name = "public_link")
     boolean publicLink;
+    @Column(name = "surprise_mode")
+    boolean surpriseMode;
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     Instant createdAt;

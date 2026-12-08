@@ -201,3 +201,28 @@
   background: var(--bg);
   border-radius: 999px;
 }
+
+.reservation {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+  }
+
+  &.reserved {
+    font-weight: 600;
+    color: var(--success);
+
+    .dot {
+      background: var(--success-dot);
+    }
+  }
+}

@@ -85,4 +85,15 @@
         </sql>
     </changeSet>
 
+    <changeSet id="8" author="t.yelisieieva">
+        <sql>
+            ALTER TABLE items
+            ADD COLUMN reserved_by VARCHAR(100) NULL,
+            ADD COLUMN reserved_at TIMESTAMP NULL,
+            ADD COLUMN reservation_code_hash CHAR(64) NULL;
+
+            ALTER TABLE wishlists ADD COLUMN surprise_mode BOOLEAN NOT NULL DEFAULT FALSE;
+        </sql>
+    </changeSet>
+
 </databaseChangeLog>

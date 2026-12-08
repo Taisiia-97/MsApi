@@ -104,6 +104,19 @@ export class ListDetails {
     );
   }
 
+  protected setSurprise(surpriseMode: boolean): void {
+    const wishlist = this.wishlist();
+    this.update(
+      {
+        title: wishlist.title,
+        occasion: wishlist.occasion,
+        eventDate: wishlist.eventDate,
+        surpriseMode,
+      },
+      'Could not change Surprise mode.',
+    );
+  }
+
   protected newLink(): void {
     if (!confirm('Make a new link? The old link will stop working.')) {
       return;

@@ -96,7 +96,53 @@ class ItemServiceTest {
         var result = itemService.getItems(null, ItemSort.PRIORITY);
 
         assertThat(result).containsExactly(new ItemDto(item.getId(), null, "Book", "https://example-books.pl/ddia",
-                new BigDecimal("189.00"), Priority.NICE_TO_HAVE, "Paperback", createdAt));
+                new BigDecimal("189.00"), Priority.NICE_TO_HAVE, "Paperback", false, null, createdAt));
+    }
+
+    @Test
+    void shouldShowWhoReservedAWish() {
+        var wishlist = Wishlist.builder().id(UUID.randomUUID()).user(user).title("Birthday").build();
+        var item = Item.builder().id(UUID.randomUUID()).user(user).wishlist(wishlist).name("Book")
+                .reservedBy("Anna").reservedAt(Instant.parse("2026-12-08T10:15:00Z")).reservationCodeHash("a".repeat(64)).build();
+        when(itemRepository.findByUserLogin(LOGIN)).thenReturn(List.of(item));
+
+        var result = itemService.getItems(null, ItemSort.PRIORITY);
+
+        assertThat(result).singleElement().satisfies(dto -> {
+            assertThat(dto.reserved()).isTrue();
+            assertThat(dto.reservedBy()).isEqualTo("Anna");
+        });
+    }
+
+    @Test
+    void shouldHideReservationsInSurpriseMode() {
+        var wishlist = Wishlist.builder().id(UUID.randomUUID()).user(user).title("Birthday").surpriseMode(true).build();
+        var item = Item.builder().id(UUID.randomUUID()).user(user).wishlist(wishlist).name("Book")
+                .reservedBy("Anna").reservedAt(Instant.parse("2026-12-08T10:15:00Z")).build();
+        when(itemRepository.findByUserLogin(LOGIN)).thenReturn(List.of(item));
+
+        var result = itemService.getItems(null, ItemSort.PRIORITY);
+
+        assertThat(result).singleElement().satisfies(dto -> {
+            assertThat(dto.reserved()).isNull();
+            assertThat(dto.reservedBy()).isNull();
+        });
+    }
+
+    @Test
+    void shouldKeepTheReservationWhenEditingAWish() {
+        var id = UUID.randomUUID();
+        var reservedAt = Instant.parse("2026-12-08T10:15:00Z");
+        var item = Item.builder().id(id).user(user).name("Old").priority(Priority.NICE_TO_HAVE)
+                .reservedBy("Anna").reservedAt(reservedAt).reservationCodeHash("a".repeat(64)).build();
+        when(itemRepository.findByIdAndUserLogin(id, LOGIN)).thenReturn(Optional.of(item));
+        when(itemRepository.save(any(Item.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        itemService.updateItem(id, new RegisterItemRequest("New", null, null, null, null, null));
+
+        assertThat(item.getReservedBy()).isEqualTo("Anna");
+        assertThat(item.getReservedAt()).isEqualTo(reservedAt);
+        assertThat(item.getReservationCodeHash()).isEqualTo("a".repeat(64));
     }
 
     private final Item cheapNice = wish("cheapNice", Priority.NICE_TO_HAVE, "159.00", 1);

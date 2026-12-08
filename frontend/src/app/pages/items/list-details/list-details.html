@@ -86,4 +86,17 @@
       <span class="hint">Friends open it without an account</span>
     </span>
   </label>
+  <label class="switch">
+    <input
+      type="checkbox"
+      name="surpriseMode"
+      [checked]="wishlist().surpriseMode"
+      [disabled]="busy()"
+      (change)="setSurprise($any($event.target).checked)"
+    />
+    <span>
+      Surprise mode
+      <span class="hint">Hide which gifts are reserved, so nothing is spoiled</span>
+    </span>
+  </label>
 </section>

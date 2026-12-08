@@ -62,8 +62,10 @@ export class Items implements OnInit {
     const total = this.items().length;
     const shown = this.filteredItems().length;
     const count = shown === total ? wishCountLabel(total) : `${shown} of ${wishCountLabel(total)}`;
+    const reserved = this.current()?.reservedCount;
+    const withReserved = reserved ? `${count} · ${reserved} reserved` : count;
     const totalPrice = this.current()?.totalPrice ?? 0;
-    return totalPrice > 0 ? `${count} · Total ${formatPrice(totalPrice)}` : count;
+    return totalPrice > 0 ? `${withReserved} · Total ${formatPrice(totalPrice)}` : withReserved;
   });
 
   protected readonly editingId = signal<string | null>(null);
@@ -171,7 +173,12 @@ export class Items implements OnInit {
 
   protected onListSaved(saved: Wishlist): void {
     this.editNewList.set(false);
+    const surpriseChanged =
+      this.wishlists().find((list) => list.id === saved.id)?.surpriseMode !== saved.surpriseMode;
     this.wishlists.update((lists) => lists.map((list) => (list.id === saved.id ? saved : list)));
+    if (surpriseChanged) {
+      this.loadItems();
+    }
   }
 
   protected onListDeleted(): void {

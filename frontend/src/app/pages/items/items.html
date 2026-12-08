@@ -110,6 +110,13 @@
             } @else {
               <p class="description none">No note</p>
             }
+            @if (item.reserved === true) {
+              <p class="reservation reserved">
+                <span class="dot"></span>Reserved by {{ item.reservedBy }}
+              </p>
+            } @else if (item.reserved === false) {
+              <p class="reservation"><span class="dot"></span>Not reserved yet</p>
+            }
             <div class="item-actions">
               @if (item.url) {
                 <a class="shop" [href]="item.url" target="_blank" rel="noopener noreferrer">

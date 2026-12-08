@@ -45,6 +45,7 @@ public class WishlistService {
                 .user(currentUserService.user())
                 .shareToken(newToken())
                 .publicLink(request.publicLink() == null || request.publicLink())
+                .surpriseMode(Boolean.TRUE.equals(request.surpriseMode()))
                 .build();
         applyRequest(wishlist, request);
         return toDto(wishlistRepository.save(wishlist));
@@ -56,6 +57,9 @@ public class WishlistService {
         applyRequest(wishlist, request);
         if (request.publicLink() != null) {
             wishlist.setPublicLink(request.publicLink());
+        }
+        if (request.surpriseMode() != null) {
+            wishlist.setSurpriseMode(request.surpriseMode());
         }
         return toDto(wishlistRepository.save(wishlist));
     }

@@ -65,7 +65,7 @@ class ItemControllerTest {
     void shouldGetItemsSortedByPriorityByDefault() throws Exception {
         var itemUuid = UUID.randomUUID();
         var item = new ItemDto(itemUuid, null, "My item", "https://shop.pl/a", new BigDecimal("899.00"),
-                Priority.MUST_HAVE, "My item description", Instant.parse("2026-12-08T10:15:00Z"));
+                Priority.MUST_HAVE, "My item description", true, "Anna", Instant.parse("2026-12-08T10:15:00Z"));
         when(itemService.getItems(null, ItemSort.PRIORITY)).thenReturn(List.of(item));
 
         mockMvc.perform(get("/items").header("Authorization", token))
@@ -73,6 +73,8 @@ class ItemControllerTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$[0].id").value(itemUuid.toString()))
                 .andExpect(jsonPath("$[0].name").value("My item"))
+                .andExpect(jsonPath("$[0].reserved").value(true))
+                .andExpect(jsonPath("$[0].reservedBy").value("Anna"))
                 .andExpect(jsonPath("$[0].url").value("https://shop.pl/a"))
                 .andExpect(jsonPath("$[0].price").value(899.00))
                 .andExpect(jsonPath("$[0].priority").value("MUST_HAVE"))
@@ -156,7 +158,7 @@ class ItemControllerTest {
         var id = UUID.randomUUID();
         var request = new RegisterItemRequest("New name", null, null, new BigDecimal("15.00"), Priority.MUST_HAVE, null);
         var updated = new ItemDto(id, null, "New name", null, new BigDecimal("15.00"), Priority.MUST_HAVE, null,
-                Instant.parse("2026-12-08T10:15:00Z"));
+                false, null, Instant.parse("2026-12-08T10:15:00Z"));
         when(itemService.updateItem(id, request)).thenReturn(updated);
 
         mockMvc.perform(put("/items/{id}", id)

@@ -35,7 +35,9 @@ public class WishlistController {
               "eventDate": "2027-01-12",
               "shareToken": "k3x9q2m7a1zp",
               "publicLink": true,
+              "surpriseMode": false,
               "wishCount": 5,
+              "reservedCount": 2,
               "totalPrice": 1856.50,
               "createdAt": "2026-12-08T10:15:00Z"
             }

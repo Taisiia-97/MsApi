@@ -2,6 +2,7 @@ package com.example.taisiia.ms.domain.dto;
 
 import com.example.taisiia.ms.domain.dao.Item;
 import com.example.taisiia.ms.domain.dao.Wishlist;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -17,7 +18,11 @@ public record WishlistDto(
         LocalDate eventDate,
         String shareToken,
         boolean publicLink,
+        @Schema(description = "When true, the owner does not see which wishes are reserved.")
+        boolean surpriseMode,
         int wishCount,
+        @Schema(description = "How many wishes friends reserved. Null in Surprise mode.")
+        Integer reservedCount,
         BigDecimal totalPrice,
         Instant createdAt
 ) {
@@ -26,7 +31,11 @@ public record WishlistDto(
                 .map(Item::getPrice)
                 .filter(Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+        Integer reserved = wishlist.isSurpriseMode()
+                ? null
+                : (int) items.stream().filter(item -> item.getReservedAt() != null).count();
         return new WishlistDto(wishlist.getId(), wishlist.getTitle(), wishlist.getOccasion(), wishlist.getEventDate(),
-                wishlist.getShareToken(), wishlist.isPublicLink(), items.size(), total, wishlist.getCreatedAt());
+                wishlist.getShareToken(), wishlist.isPublicLink(), wishlist.isSurpriseMode(), items.size(), reserved,
+                total, wishlist.getCreatedAt());
     }
 }
