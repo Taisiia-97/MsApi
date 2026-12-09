@@ -22,6 +22,7 @@ Every merge to `master` redeploys the app automatically. Setup details are in `r
 3. Set credentials for your database in application.yml, you need to set username and password.
 4. Build the project using clean and build commands.
 5. Run the application.
+6. Before opening a PR, run `/verify` in Claude Code: it runs the tests and builds, checks the project rules and clicks through the changed screens locally.
 
 ## Front-end (Angular)
 

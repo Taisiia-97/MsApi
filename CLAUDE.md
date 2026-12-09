@@ -31,6 +31,8 @@ npm run build
 
 Prettier is configured for the frontend.
 
+Before a PR, run `/verify` (project skill in `.claude/skills/verify/`): backend and frontend tests and builds, the CLAUDE.md rules on the changed files, and a local click-through of the changed screens.
+
 ## Architecture
 
 Backend package `com.example.taisiia.ms`:
