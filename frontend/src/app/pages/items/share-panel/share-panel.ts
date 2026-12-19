@@ -87,7 +87,7 @@ export class SharePanel {
       error: (err: unknown) => {
         this.busy.set(false);
         if (isServerUnreachable(err)) {
-          this.error.set('Cannot reach the server. Is the backend running on port 3000?');
+          this.error.set('Cannot reach the server. Please try again in a minute.');
         } else if (err instanceof HttpErrorResponse && err.status === 404) {
           this.error.set('This list no longer exists. Reload the page.');
         } else {

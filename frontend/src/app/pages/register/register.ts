@@ -72,7 +72,7 @@ export class Register {
         if (Object.keys(fields).length > 0) {
           this.serverFieldErrors.set(fields);
         } else if (isServerUnreachable(err)) {
-          this.error.set('Cannot reach the server. Is the backend running on port 3000?');
+          this.error.set('Cannot reach the server. Please try again in a minute.');
         } else if (errorMessage(err)?.toLowerCase().includes('duplicate')) {
           this.error.set('This login is already taken. Sign in or use another email.');
         } else {
