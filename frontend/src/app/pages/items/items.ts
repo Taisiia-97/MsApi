@@ -301,7 +301,7 @@ export class Items implements OnInit {
 
   private describeError(err: unknown, fallback: string): string {
     if (isServerUnreachable(err)) {
-      return 'Cannot reach the server. Is the backend running on port 3000?';
+      return 'Cannot reach the server. Please try again in a minute.';
     }
     if (err instanceof HttpErrorResponse && err.status === 401) {
       return 'Your session has expired. Please sign in again.';

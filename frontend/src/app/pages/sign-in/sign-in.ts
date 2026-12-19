@@ -46,7 +46,7 @@ export class SignIn implements OnInit {
         if (err instanceof HttpErrorResponse && err.status === 401) {
           this.error.set('Wrong login or password. Please try again.');
         } else if (isServerUnreachable(err)) {
-          this.error.set('Cannot reach the server. Is the backend running on port 3000?');
+          this.error.set('Cannot reach the server. Please try again in a minute.');
         } else {
           this.error.set('Something went wrong. Please try again.');
         }

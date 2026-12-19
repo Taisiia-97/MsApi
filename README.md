@@ -11,7 +11,7 @@ The app runs online on free Render and Aiven services:
 - Link: https://giftnest-linr.onrender.com
 - API docs (Swagger): https://msapi-backend.onrender.com/swagger-ui/index.html
 - Test login: `user1@gmail.com` / `Kotekkkkkkkkkk12!`, or create your own account.
-- The backend sleeps after 15 minutes without visits, so the first sign-in can take about a minute. Everything is fast after that.
+- The backend sleeps after 15 minutes without visits, so the first load can take a few minutes. The app shows a "server is waking up" banner and continues by itself. Everything is fast after that.
 
 Every merge to `master` redeploys the app automatically. Setup details are in `render.yaml` and the Deployment section of `CLAUDE.md`.
 
